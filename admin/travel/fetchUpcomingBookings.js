@@ -1,3 +1,12 @@
+function canViewTravelCredits() {
+  try {
+    const roles = JSON.parse(sessionStorage.getItem('roles') || '[]');
+    return roles.includes('travelAdmin') || roles.includes('superAdmin');
+  } catch (e) {
+    return false;
+  }
+}
+
 function esc(str) {
   if (str == null) return '';
   return String(str)
@@ -277,7 +286,11 @@ document.addEventListener('DOMContentLoaded', async function () {
 </td>
 <td>${formatDate(b.date)}</td>
     <td>${b.bookingDate}</td>
-    <td>${b.issuedto}</td>
+    <td>
+      ${b.cardno && canViewTravelCredits()
+        ? `<a href="javascript:void(0);" onclick="openTravelCreditModal('${esc(b.cardno)}')" style="color:#0284c7; text-decoration:underline; font-weight:600; cursor:pointer;" title="Click to view travel credit ledger">${esc(b.issuedto)}</a>`
+        : esc(b.issuedto || '-')}
+    </td>
 <td>
   ${b.mobno
     ? `<a href="${esc(getWhatsAppUrl(b.mobno))}" target="_blank" rel="noopener noreferrer" style="color:#0284c7; text-decoration:underline; font-weight:600; display:inline-flex; align-items:center; gap:5px;" title="Chat on WhatsApp with ${esc(b.mobno)}">
@@ -1475,3 +1488,107 @@ function setupBulkSelectionHandlers() {
     });
   }
 }
+
+// Travel Credit Ledger Modal Handler
+async function openTravelCreditModal(cardno) {
+  if (!canViewTravelCredits()) {
+    alert('Access denied: You do not have permission to view travel credits.');
+    return;
+  }
+
+  if (!cardno) {
+    alert('Card number not available for this booking.');
+    return;
+  }
+
+  const modal = document.getElementById('travelCreditModal');
+  const memberInfo = document.getElementById('creditModalMemberInfo');
+  const ledgerBody = document.getElementById('creditModalLedgerBody');
+  const ledgerNote = document.getElementById('creditModalLedgerNote');
+
+  modal.style.display = 'flex';
+  memberInfo.innerHTML = '<div style="color:#64748b;">Loading member details...</div>';
+  ledgerBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Loading transaction history...</td></tr>';
+  ledgerNote.innerHTML = '';
+
+  try {
+    const res = await fetch(`${CONFIG.basePath}/travel/credits/history?cardno=${encodeURIComponent(cardno)}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${sessionStorage.getItem('token')}`
+      }
+    });
+
+    if (!res.ok) {
+      throw new Error(`Server returned ${res.status}`);
+    }
+
+    const { data } = await res.json();
+    const card = data.card || {};
+    const txns = data.transactions || [];
+
+    memberInfo.innerHTML = `
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Card No</span><br><strong style="font-family:monospace;">${card.cardno || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Name</span><br><strong>${card.issuedto || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Mobile</span><br><strong>${card.mobno || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Center</span><br><strong>${card.center || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Travel Credit Balance</span><br><strong style="color:#2563eb; font-size:15px;">₹${(card.currentBalance || 0).toLocaleString()}</strong></div>
+    `;
+
+    if (!txns || txns.length === 0) {
+      ledgerBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">No travel credit transactions recorded for this card.</td></tr>';
+      ledgerNote.innerHTML = 'This member has no recorded travel credit additions or deductions.';
+      return;
+    }
+
+    let rowsHtml = '';
+    let totalAdded = 0;
+    let totalUsed = 0;
+
+    txns.forEach((tx, idx) => {
+      const isCredit = tx.transaction_type === 'CREDITED';
+      const creditAmt = Number(tx.credited_amount || 0);
+      const usedCredits = Number(tx.credits_used || tx.discount_used || 0);
+
+      if (isCredit) {
+        totalAdded += creditAmt;
+      } else {
+        totalUsed += usedCredits;
+      }
+
+      const typeBadge = isCredit
+        ? '<span style="background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700;">+ Added</span>'
+        : '<span style="background:#fee2e2; color:#b91c1c; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700;">- Used</span>';
+
+      const amountFormatted = isCredit
+        ? `<strong style="color:#16a34a;">+ ₹${creditAmt.toLocaleString()}</strong>`
+        : `<strong style="color:#dc2626;">- ₹${usedCredits.toLocaleString()}</strong>`;
+
+      rowsHtml += `
+        <tr>
+          <td style="text-align:center; color:#64748b; padding:10px 4px;">${idx + 1}</td>
+          <td style="padding:10px 6px; font-size:12px; white-space:nowrap;">${new Date(tx.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${tx.bookingid || '-'}</td>
+          <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${tx.razorpay_order_id || '-'}</td>
+          <td style="text-align:center; padding:10px 4px;">${typeBadge}</td>
+          <td style="text-align:right; padding:10px 6px;">${amountFormatted}</td>
+          <td style="text-align:right; font-weight:700; color:#0f172a; padding:10px 6px;">₹${(tx.remaining_credit || 0).toLocaleString()}</td>
+        </tr>
+      `;
+    });
+
+    ledgerBody.innerHTML = rowsHtml;
+    ledgerNote.innerHTML = `<strong>Audit Summary:</strong> Total credits added: <strong>₹${totalAdded.toLocaleString()}</strong> | Total credits redeemed: <strong>₹${totalUsed.toLocaleString()}</strong> | Net remaining balance: <strong>₹${(card.currentBalance || 0).toLocaleString()}</strong>`;
+  } catch (err) {
+    console.error('Error fetching travel credit ledger:', err);
+    ledgerBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626; padding:20px;">Failed to load travel credit ledger: ${err.message}</td></tr>`;
+  }
+}
+
+function closeTravelCreditModal() {
+  const modal = document.getElementById('travelCreditModal');
+  if (modal) {
+    modal.style.display = 'none';
+  }
+}
+

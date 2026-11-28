@@ -564,6 +564,37 @@
 
   </div>
 
+  <!-- Travel Credit Ledger Modal -->
+  <div id="travelCreditModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border-radius:12px; max-width:1050px; width:96%; max-height:90vh; overflow-y:auto; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);">
+      <div style="background:#1e3a8a; color:white; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; border-top-left-radius:12px; border-top-right-radius:12px;">
+        <h3 style="margin:0; font-size:18px; font-weight:700;">Travel Credit Ledger</h3>
+        <button onclick="closeTravelCreditModal()" style="background:none; border:none; color:white; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+      <div style="padding:20px 24px;">
+        <div id="creditModalMemberInfo" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; background:#f8fafc; padding:14px 16px; border-radius:8px; margin-bottom:18px; border:1px solid #e2e8f0; align-items:center;"></div>
+        <div style="margin-bottom:10px; font-weight:700; color:#1e293b;">Transaction Audit Trail</div>
+        <div class="table-responsive" style="overflow-x: hidden;">
+          <table class="table table-bordered table-striped" style="font-size:13px; width:100%; table-layout:fixed; margin-bottom:0;">
+            <thead>
+              <tr style="background:#f8fafc;">
+                <th style="width:4%; text-align:center; padding:10px 4px;">#</th>
+                <th style="width:17%; padding:10px 6px;">Date & Time</th>
+                <th style="width:27%; padding:10px 6px;">Booking ID</th>
+                <th style="width:20%; padding:10px 6px;">Order ID</th>
+                <th style="width:10%; text-align:center; padding:10px 4px;">Type</th>
+                <th style="width:11%; text-align:right; padding:10px 6px;">Amount</th>
+                <th style="width:11%; text-align:right; padding:10px 6px;">Balance</th>
+              </tr>
+            </thead>
+            <tbody id="creditModalLedgerBody"></tbody>
+          </table>
+        </div>
+        <div id="creditModalLedgerNote" style="margin-top:14px; padding:12px; background:#f8fafc; border-radius:6px; font-size:12px; color:#64748b;"></div>
+      </div>
+    </div>
+  </div>
+
 </body>
 
 </html>

@@ -1,0 +1,370 @@
+<script src="/style/js/roleCheck.js"></script>
+<script>
+  checkRoleAccess(['roomAdmin', 'officeAdmin', 'superAdmin']);
+</script>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Room Credit Management</title>
+
+  <!-- Load jQuery first -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
+
+  <!-- Additional Scripts -->
+  <script src="../../style/js/plugin.js"></script>
+  <script src="../../style/js/bootstrap-datepicker.min.js"></script>
+  <script src="../../style/js/clockpicker.js"></script>
+  <script src="../../style/js/custom.js"></script>
+  <script src="../../style/js/config.js"></script>
+  <script src="../../sessionstorage.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <script src="../../style/js/exportToExcel.js"></script>
+  <script src="roomCredits.js" defer></script>
+
+  <!-- Shared Styles -->
+  <link rel="stylesheet" href="../../style/css/styles.css" />
+  <style>
+    .credit-summary-cards {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+    .credit-card-box {
+      flex: 1;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 18px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .credit-card-box .box-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .credit-card-box .box-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .credit-card-box .box-value.highlight {
+      color: #2563eb;
+    }
+    .search-filter-section {
+      background: #f1f5f9;
+      padding: 18px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .search-input-group {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+      min-width: 300px;
+    }
+    .search-input-group input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .btn-primary-action {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary-action:hover {
+      background: #1d4ed8;
+    }
+    .btn-secondary-action {
+      background: #fff;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary-action:hover {
+      background: #f8fafc;
+    }
+    .btn-view-ledger {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-view-ledger:hover {
+      background: #bae6fd;
+      color: #0284c7;
+    }
+    .badge-balance-active {
+      background: #dcfce7;
+      color: #15803d;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .badge-balance-zero {
+      background: #f1f5f9;
+      color: #64748b;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    /* Modal Styles */
+    .ledger-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .ledger-modal-content {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 1050px;
+      width: 96%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+    .ledger-modal-header {
+      background: #1e3a8a;
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+    .ledger-modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .ledger-modal-close {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .ledger-modal-body {
+      padding: 20px 24px;
+    }
+    .member-info-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      background: #f8fafc;
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid #e2e8f0;
+      align-items: center;
+    }
+    .member-info-item .info-label {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .member-info-item .info-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge-added {
+      background: #dcfce7;
+      color: #15803d;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-used {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="container">
+      <div class="logout">
+        <a href="javascript:void(0);" onclick="history.back()">Back</a>
+        &nbsp; | &nbsp;
+        <a href="javascript:void(0);" onclick="goToHome()">Home</a>
+        &nbsp; | &nbsp;
+        <a href="javascript:void(0);" onclick="logout()">Logout</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="middlecontent">
+    <div class="container">
+      <div class="whitesec">
+        <div class="inner-padding">
+          <div class="frm-head" style="margin-bottom: 25px;">
+            <h1 style="color: #1e3a8a; font-size: 24px;">Room Credit Management</h1>
+            <p style="color: #64748b; font-size: 13px; margin-top: 4px;">
+              Monitor room and flat credits, search any member's balance, and audit step-by-step credit ledgers.
+            </p>
+          </div>
+
+          <!-- Summary Cards -->
+          <div class="credit-summary-cards" id="summaryCardsContainer" style="display: none;">
+            <div class="credit-card-box">
+              <div class="box-title">Members with Active Balance</div>
+              <div class="box-value" id="metricActiveMembers">-</div>
+            </div>
+            <div class="credit-card-box">
+              <div class="box-title">Total Active Room Credits</div>
+              <div class="box-value highlight" id="metricTotalCredits">-</div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Controls -->
+          <div class="search-filter-section">
+            <div class="search-input-group">
+              <input type="text" id="searchInput" placeholder="Search by Card No, Mobile, or Member Name..." />
+              <button class="btn-primary-action" id="searchBtn">Search</button>
+              <button class="btn-secondary-action" id="clearBtn">Clear</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div id="resultCountLabel" style="font-weight: 600; color: #475569; font-size: 14px;"></div>
+            <button class="btn-secondary-action" id="exportMainBtn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer;">
+              📥 Export CSV
+            </button>
+          </div>
+
+          <!-- Table Container -->
+          <div class="table-responsive" style="margin-top: 10px;">
+            <table class="table table-bordered table-striped" id="roomCreditsTable" style="width: 100%;">
+              <thead>
+                <tr style="background: #1e3a8a; color: white;">
+                  <th style="width: 50px; text-align: center;">#</th>
+                  <th>Card No</th>
+                  <th>Mumukshu Name</th>
+                  <th>Mobile No</th>
+                  <th>Center</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Room Credit Balance</th>
+                  <th style="width: 140px; text-align: center;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="8" style="text-align: center; padding: 25px;">Loading room credits...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Credit Ledger Modal -->
+  <div class="ledger-modal" id="ledgerModal">
+    <div class="ledger-modal-content">
+      <div class="ledger-modal-header">
+        <h3 id="modalTitle">Room Credit Ledger</h3>
+        <button class="ledger-modal-close" onclick="closeLedgerModal()">&times;</button>
+      </div>
+      <div class="ledger-modal-body">
+        <div class="member-info-grid" id="modalMemberInfo">
+          <!-- Filled dynamically -->
+        </div>
+
+        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-weight: 700; color: #1e293b;">
+            Transaction Audit Trail
+          </div>
+          <button class="btn-secondary-action" id="exportLedgerBtn" style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 12px; cursor: pointer;">
+            📥 Export Statement
+          </button>
+        </div>
+
+        <div class="table-responsive" style="overflow-x: hidden;">
+          <table class="table table-bordered table-striped" style="font-size: 13px; width: 100%; table-layout: fixed; margin-bottom: 0;" id="modalLedgerTable">
+            <thead>
+              <tr style="background: #f8fafc;">
+                <th style="width: 4%; text-align: center; padding: 10px 4px;">#</th>
+                <th style="width: 17%; padding: 10px 6px;">Date & Time</th>
+                <th style="width: 27%; padding: 10px 6px;">Booking ID</th>
+                <th style="width: 20%; padding: 10px 6px;">Order ID</th>
+                <th style="width: 10%; text-align: center; padding: 10px 4px;">Type</th>
+                <th style="width: 11%; text-align: right; padding: 10px 6px;">Amount</th>
+                <th style="width: 11%; text-align: right; padding: 10px 6px;">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Filled dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="modalLedgerNote" style="margin-top: 15px; padding: 12px; background: #f8fafc; border-radius: 6px; font-size: 12px; color: #64748b;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Modal Booking Quick View Modal -->
+  <div class="ledger-modal" id="bookingDetailModal" style="z-index: 10001; background: rgba(0, 0, 0, 0.7);">
+    <div class="ledger-modal-content" style="max-width: 560px; width: 92%; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);">
+      <div class="ledger-modal-header" style="background: #0f172a; padding: 16px 20px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 18px;">📋</span>
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Booking Details Quick View</h3>
+        </div>
+        <button class="ledger-modal-close" onclick="closeBookingDetailModal()">&times;</button>
+      </div>
+      <div class="ledger-modal-body" id="bookingDetailBody" style="padding: 20px;">
+        <!-- Filled dynamically -->
+      </div>
+    </div>
+  </div>
+</body>
+</html>
