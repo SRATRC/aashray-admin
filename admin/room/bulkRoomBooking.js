@@ -1,17 +1,21 @@
 const SENIOR_AGE = 60;
 
+function ymd(value) {
+  const parts = String(value || '').slice(0, 10).split('-').map(Number);
+  return parts.length === 3 && parts.every((n) => !isNaN(n)) ? parts : null;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   const form = document.getElementById('bulkBookingForm');
   const tableBody = document.getElementById('bookingTableBody');
   const addRowBtn = document.getElementById('addRowBtn');
 
   let rowCounter = 0;
-  let activeLookups = 0;
+  const rowLookups = new Map();
 
   init();
 
   function init() {
-    // Set default dates
     const today = new Date();
     document.getElementById('checkin_date').value = formatDate(today);
 
@@ -19,11 +23,9 @@ document.addEventListener('DOMContentLoaded', function () {
     nextWeek.setDate(today.getDate() + 7);
     document.getElementById('checkout_date').value = formatDate(nextWeek);
 
-    // Bind events
     addRowBtn.addEventListener('click', addRow);
     form.addEventListener('submit', onSubmit);
 
-    // Add first empty row by default
     addRow();
   }
 
@@ -57,13 +59,12 @@ document.addEventListener('DOMContentLoaded', function () {
     `;
     tableBody.appendChild(tr);
 
-    // Bind remove button click
     tr.querySelector('[data-action="remove"]').addEventListener('click', () => {
+      rowLookups.delete(tr);
       tr.remove();
       renumberRows();
     });
 
-    // Attach autocomplete trigger
     attachMobileAutoFill(tr);
   }
 
@@ -74,6 +75,19 @@ document.addEventListener('DOMContentLoaded', function () {
       tr.firstElementChild.textContent = index;
     });
     rowCounter = index;
+  }
+
+  function genderWithAge(card) {
+    const born = ymd(card.dob);
+    const gender = card.gender || '';
+    if (!born) return gender;
+    const today = new Date();
+    const [refYear, refMonth, refDay] =
+      ymd(document.getElementById('checkin_date')?.value) || [today.getFullYear(), today.getMonth() + 1, today.getDate()];
+    const [y, m, d] = born;
+    let age = refYear - y;
+    if (refMonth < m || (refMonth === m && refDay < d)) age--;
+    return age >= SENIOR_AGE ? `${gender} (Senior - ${age})` : gender;
   }
 
   function attachMobileAutoFill(tr) {
@@ -92,18 +106,16 @@ document.addEventListener('DOMContentLoaded', function () {
       resStatusInput.value = '';
     };
 
-    // Every lookup gets a number; only the newest one for this row may fill
-    // the fields, so a slow reply for an old number is dropped.
-    let seq = 0;
-    let lookedFor = null;   // number the fields currently belong to (or are loading for)
-    let failMsg = null;     // set when the last lookup failed, until shown to the admin
+    let latestLookupId = 0;
+    let filledForMobile = null;
+    let pendingFailAlert = null;
+    let inFlight = null;
     let timer = null;
 
-    const lookup = async (mob, alertOnFail) => {
-      const mySeq = ++seq;
-      lookedFor = mob;
-      failMsg = null;
-      activeLookups++;
+    const runLookup = async (mob) => {
+      const lookupId = ++latestLookupId;
+      filledForMobile = mob;
+      pendingFailAlert = null;
       try {
         const res = await fetch(`${CONFIG.basePath}/card/by-mobile/${encodeURIComponent(mob)}`, {
           headers: {
@@ -112,87 +124,62 @@ document.addEventListener('DOMContentLoaded', function () {
           }
         });
         const json = await res.json();
-        if (mySeq !== seq) return;
+        if (lookupId !== latestLookupId) return;
         if (res.ok && json?.data) {
           const c = json.data;
           cardInput.value = c.cardno || '';
           nameInput.value = c.issuedto || '';
-          let genderDisplay = c.gender || '';
-          if (c.dob) {
-            const parts = String(c.dob).slice(0, 10).split('-').map(Number);
-            if (parts.length === 3 && parts.every(n => !isNaN(n))) {
-              const [y, m, d] = parts;
-              const checkinVal = document.getElementById('checkin_date')?.value;
-              const refParts = checkinVal ? String(checkinVal).slice(0, 10).split('-').map(Number) : null;
-              const today = new Date();
-              const refYear = refParts && refParts.length === 3 && !isNaN(refParts[0]) ? refParts[0] : today.getFullYear();
-              const refMonth = refParts && refParts.length === 3 && !isNaN(refParts[1]) ? refParts[1] : today.getMonth() + 1;
-              const refDay = refParts && refParts.length === 3 && !isNaN(refParts[2]) ? refParts[2] : today.getDate();
-
-              let age = refYear - y;
-              if (refMonth < m || (refMonth === m && refDay < d)) {
-                age--;
-              }
-              if (age >= SENIOR_AGE) {
-                genderDisplay += ` (Senior - ${age})`;
-              }
-            }
-          }
+          const genderDisplay = genderWithAge(c);
           genderInput.value = genderDisplay;
           genderInput.title = genderDisplay;
           centerInput.value = c.center || '';
           resStatusInput.value = c.res_status || '';
         } else {
           clearFields();
-          failMsg = `Mobile No lookup failed: ${json.message || 'Card not found'}`;
-          if (alertOnFail) { alert(failMsg); failMsg = null; }
+          pendingFailAlert = `Mobile No lookup failed: ${json.message || 'Card not found'}`;
         }
       } catch (e) {
         console.error('Lookup failed for mobile', mob, e);
-        if (mySeq === seq) {
+        if (lookupId === latestLookupId) {
           clearFields();
-          lookedFor = null;
-          failMsg = `Mobile No lookup failed for ${mob}: network error`;
-          if (alertOnFail) { alert(failMsg); failMsg = null; }
+          filledForMobile = null;
+          pendingFailAlert = `Mobile No lookup failed for ${mob}: network error`;
         }
-      } finally {
-        activeLookups--;
       }
     };
 
-    // Typing: drop the old card at once, look up again shortly after the
-    // admin stops typing (no need to leave the field first).
+    const lookup = (mob) => (inFlight = runLookup(mob));
+
     mobInput.addEventListener('input', () => {
-      seq++;
+      latestLookupId++;
       clearTimeout(timer);
-      lookedFor = null;
-      failMsg = null;
+      filledForMobile = null;
+      pendingFailAlert = null;
       clearFields();
       const mob = mobInput.value.trim();
       if (mob.length >= 10) {
-        timer = setTimeout(() => lookup(mob, false), 350);
+        timer = setTimeout(() => lookup(mob), 350);
       }
     });
 
-    // Leaving the field (or pressing Enter to submit) must not wait for the
-    // timer: start the lookup now if this number has not been looked up yet.
-    const syncLookup = () => {
+    const lookupNowIfStale = () => {
       clearTimeout(timer);
       const mob = mobInput.value.trim();
-      if (mob.length >= 10 && lookedFor !== mob) return lookup(mob, false);
+      if (mob.length >= 10 && filledForMobile !== mob) return lookup(mob);
+      return inFlight;
     };
-    tr._syncLookup = syncLookup;
+    rowLookups.set(tr, lookupNowIfStale);
 
     mobInput.addEventListener('blur', async () => {
       const mob = mobInput.value.trim();
       if (!mob || mob.length < 10) {
-        seq++;
-        lookedFor = null;
+        latestLookupId++;
+        filledForMobile = null;
         clearFields();
         return;
       }
-      await syncLookup();
-      if (failMsg) { alert(failMsg); failMsg = null; }
+      await lookupNowIfStale();
+      if (pendingFailAlert) { alert(pendingFailAlert); pendingFailAlert = null; }
     });
   }
 
@@ -209,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
         room_type: getVal('roomtype')
       };
 
-      if (!entry.mobno) return; // Skip empty rows
+      if (!entry.mobno) return;
 
       if (!entry.cardno) {
         isValid = false;
@@ -224,10 +211,6 @@ document.addEventListener('DOMContentLoaded', function () {
     return { bookings, isValid, hasDuplicate };
   }
 
-  // Guards the whole handler, not just the POST. Disabling the button further
-  // down happens only after the in-flight-lookup wait below, and on a phone
-  // that wait is long enough to land a second tap — which used to run the
-  // handler twice and book every guest twice.
   let isSubmitting = false;
 
   async function onSubmit(e) {
@@ -246,12 +229,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   async function runSubmit() {
-    // Start any lookup that is still waiting on its typing pause, then wait
-    // for all lookups to finish — so Enter never submits a stale card.
-    tableBody.querySelectorAll('tr').forEach(tr => tr._syncLookup && tr._syncLookup());
-    while (activeLookups > 0) {
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
+    await Promise.all([...rowLookups.values()].map((lookupNowIfStale) => lookupNowIfStale()));
 
     const checkin_date = document.getElementById('checkin_date').value;
     const checkout_date = document.getElementById('checkout_date').value;
@@ -282,9 +260,6 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
-    const submitBtn = form.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.disabled = true;
-
     try {
       const response = await fetch(`${CONFIG.basePath}/stay/bulk_book`, {
         method: 'POST',
@@ -302,7 +277,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
       const data = await response.json();
       if (response.ok) {
-        // Show which room each guest got (built with textContent: names are untrusted).
         const box = document.getElementById('alert');
         box.replaceChildren();
         const head = document.createElement('strong');
@@ -318,6 +292,7 @@ document.addEventListener('DOMContentLoaded', function () {
         box.className = 'alert alert-success';
         box.style.display = 'block';
         tableBody.replaceChildren();
+        rowLookups.clear();
         rowCounter = 0;
         addRow();
         box.scrollIntoView({ block: 'center' });
@@ -327,19 +302,6 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (err) {
       console.error('Error submitting bookings:', err);
       alert('An error occurred. Please try again.');
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
     }
   }
 });
-
-// Header links (Back / Home / Logout) — listeners instead of inline onclick.
-document.addEventListener('click', (e) => {
-  const a = e.target.closest && e.target.closest('[data-nav]');
-  if (!a) return;
-  e.preventDefault();
-  if (a.dataset.nav === 'back') history.back();
-  else if (a.dataset.nav === 'home') goToHome();
-  else if (a.dataset.nav === 'logout') logout();
-});
-

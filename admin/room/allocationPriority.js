@@ -11,10 +11,15 @@ const MONTH_NAMES = {
   9: 'September', 10: 'October', 11: 'November', 12: 'December'
 };
 
-let currentOrder = ['OAG_1st', 'OAG_2nd', 'NAG_1st', 'NAG_2nd'];
+const DEFAULT_ORDER = ['OAG_1st', 'OAG_2nd', 'NAG_1st', 'NAG_2nd'];
+
+let currentOrder = [...DEFAULT_ORDER];
 let configuredRules = [];
-let isEditMode = false;
-let dragIndex = null; // index of the item being dragged
+let dragIndex = null;
+
+function monthLabel(month) {
+  return month === null ? 'Global Default' : MONTH_NAMES[month];
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   const token = sessionStorage.getItem('token');
@@ -26,7 +31,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadConfiguredRules();
 
   document.getElementById('openAddModalBtn').addEventListener('click', () => {
-    isEditMode = false;
     document.getElementById('modalTitle').textContent = 'Add New Priority Rule';
     const select = document.getElementById('selectMonth');
     select.disabled = false;
@@ -42,26 +46,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const monthNum = val === 'default' ? null : Number(val);
     const existing = configuredRules.find(r => (r.month === null ? null : Number(r.month)) === monthNum);
     const select = document.getElementById('selectMonth');
-    const monthName = monthNum === null ? 'Global Default' : MONTH_NAMES[monthNum];
+    const monthName = monthLabel(monthNum);
 
     if (existing && existing.priority_order) {
       currentOrder = existing.priority_order.split(',').map(s => s.trim());
-      isEditMode = true;
       document.getElementById('modalTitle').textContent = select.disabled
         ? `Edit Priority Rule (${monthName})`
         : `Edit Priority Rule (${monthName}) — Rule Exists`;
     } else {
-      currentOrder = ['OAG_1st', 'OAG_2nd', 'NAG_1st', 'NAG_2nd'];
-      isEditMode = false;
+      currentOrder = [...DEFAULT_ORDER];
       document.getElementById('modalTitle').textContent = 'Add New Priority Rule';
     }
     renderPriorityList();
   });
 
   const saveBtn = document.getElementById('savePriorityBtn');
-  saveBtn.addEventListener('click', guarded(savePriorityOrder, saveBtn));
+  saveBtn.addEventListener('click', ignoreWhileBusy(savePriorityOrder, saveBtn));
 
-  // Edit / Delete buttons in the rules table (re-rendered, so listen on the body).
   document.getElementById('rulesBody').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
@@ -70,7 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (btn.dataset.action === 'delete') deleteRule(month, btn);
   });
 
-  // Rank dropdown inside each list item.
   document.getElementById('priorityList').addEventListener('change', (e) => {
     const sel = e.target.closest('select.rank-select');
     if (!sel) return;
@@ -128,9 +128,6 @@ function renderPriorityList() {
       ul.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
     });
 
-    // While dragging only mark the target; the list is re-ordered once, on
-    // drop. (Re-rendering during dragover replaced the dragged element and
-    // ended the drag after a single step.)
     li.addEventListener('dragover', (e) => {
       e.preventDefault();
       if (dragIndex === null || dragIndex === index) return;
@@ -237,19 +234,16 @@ function getGroupLabel(id) {
 }
 
 function selectRuleForEdit(monthVal) {
-  isEditMode = true;
-  const monthName = monthVal === null ? 'Global Default' : MONTH_NAMES[monthVal];
-  document.getElementById('modalTitle').textContent = `Edit Priority Rule (${monthName})`;
+  document.getElementById('modalTitle').textContent = `Edit Priority Rule (${monthLabel(monthVal)})`;
   const select = document.getElementById('selectMonth');
   select.value = monthVal === null ? 'default' : String(monthVal);
-  select.disabled = true; // Lock dropdown when editing an existing rule
+  select.disabled = true;
   select.dispatchEvent(new Event('change'));
   openModal();
 }
 
-const deleteRule = guarded(async function (monthVal, btn) {
-  const monthName = monthVal === null ? 'Global Default' : MONTH_NAMES[monthVal];
-  if (!confirm(`Are you sure you want to remove the priority override for ${monthName}? It will revert to Global Default.`)) {
+const deleteRule = ignoreWhileBusy(async function (monthVal, btn) {
+  if (!confirm(`Are you sure you want to remove the priority override for ${monthLabel(monthVal)}? It will revert to Global Default.`)) {
     return;
   }
 
@@ -274,24 +268,11 @@ const deleteRule = guarded(async function (monthVal, btn) {
   }
 }, (monthVal, btn) => btn);
 
-// Header links (Back / Home / Logout) — listeners instead of inline onclick.
-document.addEventListener('click', (e) => {
-  const a = e.target.closest && e.target.closest('[data-nav]');
-  if (!a) return;
-  e.preventDefault();
-  if (a.dataset.nav === 'back') history.back();
-  else if (a.dataset.nav === 'home') goToHome();
-  else if (a.dataset.nav === 'logout') logout();
-});
-
-// Runs fn once at a time: a second call while the first is still running is
-// dropped. Buttons passed in are disabled meanwhile.
-function guarded(fn, ...buttons) {
+function ignoreWhileBusy(fn, ...buttons) {
   let busy = false;
   return async function (...args) {
     if (busy) return;
     busy = true;
-    // A button can be given as a function of the call arguments (rows are re-rendered).
     const targets = buttons.map((b) => (typeof b === 'function' ? b(...args) : b));
     targets.forEach((b) => b && (b.disabled = true));
     try {
