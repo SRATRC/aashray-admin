@@ -198,17 +198,23 @@ async function submitUpdateRoom() {
   if (confirmBtn) confirmBtn.disabled = true;
 
   try {
-    const res = await fetch(`${CONFIG.basePath}/stay/update_room/${encodeURIComponent(currentUpdateRoomNo)}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${sessionStorage.getItem('token')}`
-      },
-      body: JSON.stringify({ roomtype, gender })
-    });
-    const data = await res.json();
+    // The backend updates one bed (roomno) at a time; the pencil is on the room row.
+    const base = getBaseRoomNo(currentUpdateRoomNo);
+    const beds = bedsOfRoom(base).map((r) => r.roomno);
+    let res, data;
+    for (const bed of beds.length ? beds : [currentUpdateRoomNo]) {
+      res = await fetch(`${CONFIG.basePath}/stay/update_room/${encodeURIComponent(bed)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sessionStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ roomtype, gender })
+      });
+      data = await res.json();
+      if (!res.ok) break;
+    }
     if (res.ok) {
-      const base = getBaseRoomNo(currentUpdateRoomNo);
       bedsOfRoom(base).forEach((room) => {
         room.roomtype = roomtype;
         room.gender = gender;
