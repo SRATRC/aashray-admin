@@ -1,8 +1,8 @@
 const GROUPS = [
-  { id: 'OAG_1st', name: 'OAG 1st Floor', description: 'Old Atithi Gruh (Rooms 1 - 18)' },
-  { id: 'OAG_2nd', name: 'OAG 2nd Floor', description: 'Old Atithi Gruh (Rooms 19 - 36)' },
-  { id: 'NAG_1st', name: 'NAG 1st Floor', description: 'New Atithi Gruh (Rooms 37 - 48)' },
-  { id: 'NAG_2nd', name: 'NAG 2nd Floor', description: 'New Atithi Gruh (Rooms 49 - 60)' }
+  { id: 'OAG_1st', name: 'OAG ground', description: 'Rooms 1 - 18' },
+  { id: 'OAG_2nd', name: 'OAG upper', description: 'Rooms 19 - 36' },
+  { id: 'NAG_1st', name: 'NAG ground', description: 'Rooms 37 - 48' },
+  { id: 'NAG_2nd', name: 'NAG upper', description: 'Rooms 49 - 60' }
 ];
 
 const MONTH_NAMES = {

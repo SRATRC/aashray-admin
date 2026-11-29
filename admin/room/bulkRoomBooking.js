@@ -302,8 +302,25 @@ document.addEventListener('DOMContentLoaded', function () {
 
       const data = await response.json();
       if (response.ok) {
-        alert(data.message || 'Rooms booked successfully!');
-        window.location.href = '/admin/room/roomReports.html';
+        // Show which room each guest got (built with textContent: names are untrusted).
+        const box = document.getElementById('alert');
+        box.replaceChildren();
+        const head = document.createElement('strong');
+        head.textContent = data.message || 'Rooms booked';
+        box.appendChild(head);
+        const ul = document.createElement('ul');
+        (data.data || []).forEach((r) => {
+          const li = document.createElement('li');
+          li.textContent = `${r.name} (${r.cardno}): ${r.roomno === 'NA' ? 'waitlisted' : 'Room ' + r.roomno}${r.warning ? ' - ' + r.warning.message : ''}`;
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+        box.className = 'alert alert-success';
+        box.style.display = 'block';
+        tableBody.replaceChildren();
+        rowCounter = 0;
+        addRow();
+        box.scrollIntoView({ block: 'center' });
       } else {
         alert(`Error booking rooms: ${data.message || 'Unknown error occurred.'}`);
       }
