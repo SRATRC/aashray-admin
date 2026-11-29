@@ -45,19 +45,9 @@
         margin-left: 4px;
         text-decoration: underline;
       }
-      .action-links a { margin-right: 6px; }
+      .action-links a { margin-right: 10px; white-space: nowrap; }
 
-      /* Modal */
-      #blockModal {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.45);
-        z-index: 1000;
-        align-items: center;
-        justify-content: center;
-      }
-      #blockModal.open { display: flex; }
+      #blockModal,
       #updateRoomModal {
         display: none;
         position: fixed;
@@ -67,18 +57,8 @@
         align-items: center;
         justify-content: center;
       }
+      #blockModal.open,
       #updateRoomModal.open { display: flex; }
-      #cancelBlockModal {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.45);
-        z-index: 1000;
-        align-items: center;
-        justify-content: center;
-      }
-      #cancelBlockModal.open { display: flex; }
-      #cancelBlockModal .modal-actions { flex-direction: column; align-items: stretch; }
       .modal-box {
         background: #fff;
         border-radius: 8px;
@@ -168,8 +148,7 @@
                   </select>
                 </div>
               </div>
-              
-              <!-- Bulk Actions Bar -->
+
               <div id="bulkActionsBar" style="display: none; background: #e3f2fd; border: 1px solid #bbdefb; padding: 12px 20px; border-radius: 6px; margin-bottom: 15px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                 <span id="bulkSelectedCount" style="font-weight: bold; color: #0d47a1;">0 beds selected</span>
                 <div style="display: flex; gap: 10px;">
@@ -204,7 +183,6 @@
       </div>
     </div>
 
-    <!-- Block Room Modal -->
     <div id="blockModal">
       <div class="modal-box">
         <h3>Block Room: <span id="modalRoomNo"></span></h3>
@@ -241,20 +219,6 @@
       </div>
     </div>
 
-    <!-- Cancel Block Modal (three choices: all beds, this bed, keep) -->
-    <div id="cancelBlockModal">
-      <div class="modal-box">
-        <h3>Cancel this room block?</h3>
-        <p id="cancelBlockText" style="font-size:0.9em; color:#444;"></p>
-        <div class="modal-actions">
-          <button id="cancelBlockAllBtn" class="btn-confirm">Cancel block for all beds of this room</button>
-          <button id="cancelBlockOneBtn" class="btn-confirm">Cancel block for this bed only</button>
-          <button id="cancelBlockKeepBtn" class="btn-cancel-modal">Keep the block</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Update Room Modal -->
     <div id="updateRoomModal">
       <div class="modal-box">
         <h3>Update Room: Room <span id="modalUpdateRoomNo"></span></h3>

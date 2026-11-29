@@ -1,18 +1,17 @@
 let currentRoomNo = null;
 let allRooms = [];
-let pendingCancelId = null;
-// Base room numbers the admin has expanded; kept across re-renders so a block
-// action changes the row in place without collapsing the table.
-const expandedRooms = new Set();
+let quickActionBusy = false;
+const collapsedRooms = new Set();
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+// Date-only strings parse as UTC (ECMA-262); build the day in local time.
+function parseCalendarDay(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateStr);
+}
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
-  // A stored day (YYYY-MM-DD) is a calendar date, not an instant: build it in
-  // local time so viewers west of UTC do not see it one day early.
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr));
-  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateStr);
+  const d = parseCalendarDay(dateStr);
   if (isNaN(d.getTime())) return escapeHtml(String(dateStr));
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
@@ -21,7 +20,18 @@ function todayIST() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 }
 
-// Same rules as the room list API: end_date is the LAST blocked day.
+async function api(path, method = 'GET', body) {
+  const res = await fetch(`${CONFIG.basePath}/stay${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sessionStorage.getItem('token')}`
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return { ok: res.ok, data: await res.json() };
+}
+
 function decorateBlock(b) {
   const today = todayIST();
   const start = b.start_date ? String(b.start_date).slice(0, 10) : null;
@@ -40,8 +50,33 @@ function bedsOfRoom(baseRoomNo) {
   return allRooms.filter((r) => getBaseRoomNo(r.roomno) === baseRoomNo);
 }
 
+function isBlockedNow(bed) {
+  return bed.blocks.some((b) => b.isCurrent);
+}
+
+function isPermanentlyBlocked(bed) {
+  return bed.blocks.some((b) => b.isCurrent && !b.end_date);
+}
+
+function addBlocksLocally(created) {
+  (created || []).forEach((blk) => {
+    const room = allRooms.find((r) => r.roomno === blk.roomno);
+    if (!room) return;
+    room.blocks.push(decorateBlock({
+      id: blk.id, start_date: blk.start_date, end_date: blk.end_date || null, reason: blk.reason || null
+    }));
+  });
+}
+
+function removeBlocksInForceLocally(beds) {
+  const chosen = new Set(beds);
+  allRooms.forEach((room) => {
+    if (chosen.has(room.roomno)) room.blocks = room.blocks.filter((b) => !(b.isCurrent || !b.end_date));
+  });
+}
+
 function renderBlocks(blocks) {
-  if (!blocks || blocks.length === 0) {
+  if (blocks.length === 0) {
     return '<span style="color:#888;font-size:0.85em;">available</span>';
   }
   return blocks
@@ -64,77 +99,52 @@ function renderBlocks(blocks) {
     .join('');
 }
 
-// ── Cancel a block (keep / this bed / all beds) ─────────────────────────────
-
-function openCancelBlockModal(id) {
-  pendingCancelId = id;
-  document.getElementById('cancelBlockText').textContent =
-    'Choose how far to cancel it, or keep the block.';
-  document.getElementById('cancelBlockModal').classList.add('open');
-}
-
-function closeCancelBlockModal() {
-  pendingCancelId = null;
-  document.getElementById('cancelBlockModal').classList.remove('open');
-}
-
-function removeBlocksLocally(id, allBeds) {
-  let target = null;
-  let owner = null;
-  for (const room of allRooms) {
-    const hit = (room.blocks || []).find((b) => String(b.id) === String(id));
-    if (hit) { target = hit; owner = room; break; }
-  }
-  if (!target) return;
-  if (!allBeds) {
-    owner.blocks = owner.blocks.filter((b) => b !== target);
-    return;
-  }
-  // Mirrors the server: same dates, every bed of the same room.
-  const base = getBaseRoomNo(owner.roomno);
-  bedsOfRoom(base).forEach((room) => {
-    room.blocks = (room.blocks || []).filter(
-      (b) => !(b.start_date === target.start_date && (b.end_date || null) === (target.end_date || null))
-    );
-  });
-}
-
-async function runCancelBlock(allBeds) {
-  const id = pendingCancelId;
-  if (id === null) return;
-  const btns = document.querySelectorAll('#cancelBlockModal button');
-  btns.forEach((b) => (b.disabled = true));
+async function quickAction(run) {
+  if (quickActionBusy) return;
+  quickActionBusy = true;
   try {
-    const res = await fetch(`${CONFIG.basePath}/stay/room_block/${encodeURIComponent(id)}?allBeds=${allBeds}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${sessionStorage.getItem('token')}`
-      }
-    });
-    const data = await res.json();
-    if (res.ok) {
-      removeBlocksLocally(id, allBeds);
-      closeCancelBlockModal();
-      renderTable();
-      alert(data.message);
-    } else {
-      alert(`Error: ${data.message}`);
-    }
+    await run();
   } catch (e) {
     console.error(e);
     alert('An error occurred. Please try again.');
   } finally {
-    btns.forEach((b) => (b.disabled = false));
+    quickActionBusy = false;
   }
 }
 
-// ── Modal controls ──────────────────────────────────────────────────────────
+function blockFromToday(beds) {
+  return quickAction(async () => {
+    const { ok, data } = await api('/room_block/bulk', 'POST', { roomnos: beds, start_date: todayIST() });
+    if (!ok) { alert(`Error: ${data.message}`); return; }
+    addBlocksLocally(data.data);
+    renderTable();
+    if (data.warning) alert(`Blocked. ${data.warning}`);
+  });
+}
+
+function unblockNow(beds) {
+  return quickAction(async () => {
+    const { ok, data } = await api('/room_block/bulk_cancel', 'POST', { roomnos: beds, includePermanent: true });
+    if (!ok) { alert(`Error: ${data.message}`); return; }
+    removeBlocksInForceLocally(beds);
+    renderTable();
+  });
+}
+
+function cancelOneBlock(id) {
+  return quickAction(async () => {
+    const { ok, data } = await api(`/room_block/${encodeURIComponent(id)}?allBeds=false`, 'DELETE');
+    if (!ok) { alert(`Error: ${data.message}`); return; }
+    allRooms.forEach((room) => {
+      room.blocks = room.blocks.filter((b) => String(b.id) !== String(id));
+    });
+    renderTable();
+  });
+}
 
 function openBlockModal(roomno, forceAllBeds = false, isBulk = false) {
   currentRoomNo = roomno;
-  
-  // Show base room number, bed number or bulk count
+
   let displayRoomNo = '';
   if (isBulk) {
     displayRoomNo = `${roomno.length} Selected Beds`;
@@ -150,11 +160,11 @@ function openBlockModal(roomno, forceAllBeds = false, isBulk = false) {
   document.getElementById('modalWarning').style.display = 'none';
   document.getElementById('typeDateRange').checked = true;
   document.getElementById('endDateRow').style.display = 'block';
-  
+
   const checkboxContainer = document.getElementById('blockAllBedsCheckboxContainer');
   const checkbox = document.getElementById('blockAllBedsCheckbox');
   if (forceAllBeds || isBulk) {
-    checkbox.checked = !isBulk; // true for room, false for bulk
+    checkbox.checked = !isBulk;
     checkboxContainer.style.display = 'none';
   } else {
     checkbox.checked = false;
@@ -172,8 +182,6 @@ function closeBlockModal() {
   document.getElementById('blockModal').classList.remove('open');
   currentRoomNo = null;
 }
-
-// ── Update Room Modal controls ──────────────────────────────────────────────
 
 let currentUpdateRoomNo = null;
 
@@ -198,32 +206,23 @@ async function submitUpdateRoom() {
   if (confirmBtn) confirmBtn.disabled = true;
 
   try {
-    // The backend updates one bed (roomno) at a time; the pencil is on the room row.
     const base = getBaseRoomNo(currentUpdateRoomNo);
     const beds = bedsOfRoom(base).map((r) => r.roomno);
-    let res, data;
+    let result;
     for (const bed of beds.length ? beds : [currentUpdateRoomNo]) {
-      res = await fetch(`${CONFIG.basePath}/stay/update_room/${encodeURIComponent(bed)}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${sessionStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ roomtype, gender })
-      });
-      data = await res.json();
-      if (!res.ok) break;
+      result = await api(`/update_room/${encodeURIComponent(bed)}`, 'PUT', { roomtype, gender });
+      if (!result.ok) break;
     }
-    if (res.ok) {
+    if (result.ok) {
       bedsOfRoom(base).forEach((room) => {
         room.roomtype = roomtype;
         room.gender = gender;
       });
       closeUpdateRoomModal();
       renderTable();
-      alert(data.message);
+      alert(result.data.message);
     } else {
-      alert(`Error: ${data.message}`);
+      alert(`Error: ${result.data.message}`);
     }
   } catch (e) {
     console.error(e);
@@ -233,7 +232,6 @@ async function submitUpdateRoom() {
   }
 }
 
-// Toggle end-date row visibility based on block type
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('input[name="blockType"]').forEach((radio) => {
     radio.addEventListener('change', () => {
@@ -242,8 +240,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
-
-// ── Submit block ────────────────────────────────────────────────────────────
 
 async function submitBlock() {
   const isPermanent = document.getElementById('typePermanent').checked;
@@ -254,7 +250,6 @@ async function submitBlock() {
 
   if (!start_date) { alert('Please select a start date.'); return; }
   if (!isPermanent && !end_date) { alert('Please select the last blocked day.'); return; }
-  // The last blocked day is itself blocked, so a one-day block has end == start.
   if (!isPermanent && end_date < start_date) { alert('The last blocked day cannot be before the start date.'); return; }
 
   const confirmBtn = document.getElementById('blockConfirmBtn');
@@ -263,8 +258,6 @@ async function submitBlock() {
 
   try {
     const isBulk = Array.isArray(currentRoomNo);
-    const endpoint = isBulk ? `${CONFIG.basePath}/stay/room_block/bulk` : `${CONFIG.basePath}/stay/room_block`;
-
     const body = { start_date, reason, blockAllBeds };
     if (isBulk) {
       body.roomnos = currentRoomNo;
@@ -273,44 +266,20 @@ async function submitBlock() {
     }
     if (!isPermanent) body.end_date = end_date;
 
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${sessionStorage.getItem('token')}`
-      },
-      body: JSON.stringify(body)
-    });
+    const { ok, data } = await api(isBulk ? '/room_block/bulk' : '/room_block', 'POST', body);
 
-    const data = await res.json();
-
-    if (!res.ok) {
+    if (!ok) {
       alert(`Error: ${data.message}`);
       return;
     }
 
-    // Show the new blocks in the table right away (no list reload).
-    (data.data || []).forEach((blk) => {
-      const room = allRooms.find((r) => r.roomno === blk.roomno);
-      if (!room) return;
-      room.blocks = room.blocks || [];
-      room.blocks.push(decorateBlock({
-        id: blk.id, start_date: blk.start_date, end_date: blk.end_date || null, reason: blk.reason || null
-      }));
-    });
+    addBlocksLocally(data.data);
     renderTable();
 
-    // Show warning if there are conflicting bookings
-    const warningsObj = data.warnings || (data.warning ? { message: data.warning, bookings: [] } : null);
-    if (warningsObj) {
+    if (data.warning) {
       const warningEl = document.getElementById('modalWarning');
-      const bookingList = (warningsObj.bookings || [])
-        .map((b) => `${escapeHtml(b.bookingid)} (${escapeHtml(b.roomno)}: ${formatDate(b.checkin)} → ${formatDate(b.checkout)})`)
-        .join(', ');
-      warningEl.innerHTML = `⚠️ <strong>${escapeHtml(warningsObj.message || 'Warning')}</strong>${bookingList ? `<br>Affected: ${bookingList}` : ''}`;
+      warningEl.innerHTML = `⚠️ <strong>${escapeHtml(data.warning)}</strong>`;
       warningEl.style.display = 'block';
-      // The block is saved. Keep the modal open so the admin can read who is
-      // affected; Confirm is hidden so it cannot be pressed twice.
       keepDisabled = true;
       confirmBtn.style.display = 'none';
       document.getElementById('blockCancelBtn').textContent = 'Close';
@@ -325,14 +294,11 @@ async function submitBlock() {
   }
 }
 
-// ── Bulk Actions ────────────────────────────────────────────────────────────
-
 function isRoomVisible(baseRoomNo) {
   const row = document.querySelector(`tr.parent-row[data-room="${CSS.escape(baseRoomNo)}"]`);
   return !!row && row.style.display !== 'none';
 }
 
-// Only beds of rooms that are currently shown (search may hide the rest).
 function visibleBedCheckboxes() {
   return Array.from(document.querySelectorAll('.bed-checkbox')).filter((cb) => isRoomVisible(cb.dataset.room));
 }
@@ -357,7 +323,6 @@ function updateBulkActionsBar() {
 function toggleSelectAll() {
   const masterChecked = document.getElementById('selectAllCheckbox').checked;
 
-  // Tick only the rooms and beds that are shown; rows hidden by search stay as they are.
   document.querySelectorAll('.room-checkbox').forEach((cb) => {
     if (isRoomVisible(cb.dataset.room)) cb.checked = masterChecked;
   });
@@ -365,7 +330,6 @@ function toggleSelectAll() {
     cb.checked = masterChecked;
   });
 
-  // With nothing shown there is nothing to tick: re-derive the box from what is shown.
   updateSelectAllCheckboxState();
   updateBulkActionsBar();
 }
@@ -415,36 +379,16 @@ async function submitBulkUnblock() {
     alert('Please select at least one bed to unblock.');
     return;
   }
-  
-  if (!confirm(`Cancel the blocks in force today on the ${selected.length} selected bed(s)? Future and permanent blocks are kept. This cannot be undone.`)) return;
+
+  if (!confirm(`Unblock the ${selected.length} selected bed(s)? This removes the blocks in force today, including permanent blocks. Future dated blocks stay. This cannot be undone.`)) return;
 
   const unblockBtn = document.getElementById('bulkUnblockBtn');
   if (unblockBtn) unblockBtn.disabled = true;
 
   try {
-    const res = await fetch(`${CONFIG.basePath}/stay/room_block/bulk_cancel`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${sessionStorage.getItem('token')}`
-      },
-      body: JSON.stringify({ roomnos: selected })
-    });
-    
-    const data = await res.json();
-    if (res.ok) {
-      // The server cancels only blocks in force today (started, not permanent);
-      // mirror that here and keep future and permanent blocks.
-      const chosen = new Set(selected);
-      // India date (same as the server), not the browser's date.
-      const today = todayIST();
-      const day = (v) => String(v).slice(0, 10);
-      allRooms.forEach((room) => {
-        if (!chosen.has(room.roomno)) return;
-        room.blocks = (room.blocks || []).filter(
-          (b) => !(b.end_date && day(b.start_date) <= today && day(b.end_date) >= today)
-        );
-      });
+    const { ok, data } = await api('/room_block/bulk_cancel', 'POST', { roomnos: selected, includePermanent: true });
+    if (ok) {
+      removeBlocksInForceLocally(selected);
       renderTable();
       alert(data.message);
     } else {
@@ -458,32 +402,23 @@ async function submitBulkUnblock() {
   }
 }
 
-// ── Search Filtering ────────────────────────────────────────────────────────
-
 function filterTable() {
   const query = document.getElementById('tableSearch').value.toLowerCase().trim();
-  const parentRows = document.querySelectorAll('.parent-row');
 
-  parentRows.forEach((parentRow) => {
+  document.querySelectorAll('.parent-row').forEach((parentRow) => {
     const baseRoomNo = parentRow.dataset.room;
     const childRows = document.querySelectorAll(`.child-row[data-room="${CSS.escape(baseRoomNo)}"]`);
-
     const matches = baseRoomNo.toLowerCase().includes(query) || parentRow.textContent.toLowerCase().includes(query);
+    const showBeds = matches && parentRow.classList.contains('expanded');
 
-    if (matches) {
-      parentRow.style.display = 'table-row';
-      const isExpanded = parentRow.classList.contains('expanded');
-      childRows.forEach((child) => {
-        child.style.display = isExpanded ? 'table-row' : 'none';
-      });
-    } else {
-      parentRow.style.display = 'none';
-      childRows.forEach((child) => {
-        child.style.display = 'none';
-      });
-      // A hidden room must not stay selected: bulk actions only touch what is shown.
-      parentRow.querySelectorAll('.room-checkbox').forEach((cb) => (cb.checked = false));
-      childRows.forEach((child) => child.querySelectorAll('.bed-checkbox').forEach((cb) => (cb.checked = false)));
+    parentRow.style.display = matches ? 'table-row' : 'none';
+    childRows.forEach((child) => {
+      child.style.display = showBeds ? 'table-row' : 'none';
+    });
+    if (!matches) {
+      [parentRow, ...childRows].forEach((row) =>
+        row.querySelectorAll('input[type="checkbox"]').forEach((cb) => (cb.checked = false))
+      );
     }
   });
 
@@ -491,7 +426,13 @@ function filterTable() {
   updateBulkActionsBar();
 }
 
-// ── Load & render rooms table ───────────────────────────────────────────────
+function quickLinks(beds, blockedNow, datesAction, datesAttr) {
+  const bedList = escapeHtml(beds.map((b) => b.roomno).join(','));
+  const toggle = blockedNow
+    ? `<a href="#" data-action="unblock" data-beds="${bedList}">Unblock</a>`
+    : `<a href="#" data-action="block" data-beds="${bedList}">Block</a>`;
+  return `<span class="action-links">${toggle}<a href="#" data-action="${datesAction}" ${datesAttr}>Block dates</a></span>`;
+}
 
 function renderTable() {
   const tableBody = document.querySelector('#reportTableBody');
@@ -501,11 +442,9 @@ function renderTable() {
   const typeVal = document.getElementById('typeFilter').value;
   const genderVal = document.getElementById('genderFilter').value;
 
-  // Reset select-all checkbox and hide bulk bar
   document.getElementById('selectAllCheckbox').checked = false;
   updateBulkActionsBar();
 
-  // Group rooms by base room number
   const groups = {};
   allRooms.forEach((room) => {
     const baseRoomNo = getBaseRoomNo(room.roomno);
@@ -520,68 +459,52 @@ function renderTable() {
     groups[baseRoomNo].beds.push(room);
   });
 
-  const baseRooms = Object.values(groups);
-
-  // Filter groups according to filter selections
-  const filteredGroups = baseRooms.map((group) => {
+  const filteredGroups = Object.values(groups).map((group) => {
     if (typeVal !== 'all' && group.roomtype !== typeVal) return null;
     if (genderVal !== 'all' && group.gender !== genderVal) return null;
 
-    const filteredBeds = group.beds.filter((bed) => {
-      const currentBlocks = (bed.blocks || []).filter((b) => b.isCurrent);
-      const hasBlocks = currentBlocks.length > 0;
-      const hasPermanent = currentBlocks.some((b) => !b.end_date);
-      const hasTemp = currentBlocks.some((b) => b.end_date);
-
-      if (filterVal === 'available') return !hasBlocks;
-      if (filterVal === 'permanent') return hasPermanent;
-      if (filterVal === 'temp') return hasTemp;
-      return true; // 'all'
+    const shownBeds = group.beds.filter((bed) => {
+      if (filterVal === 'available') return !isBlockedNow(bed);
+      if (filterVal === 'permanent') return isPermanentlyBlocked(bed);
+      if (filterVal === 'temp') return bed.blocks.some((b) => b.isCurrent && b.end_date);
+      return true;
     });
 
-    return {
-      ...group,
-      beds: filteredBeds,
-      totalBeds: group.beds.length,
-      blockedBeds: group.beds.filter((bed) =>
-        (bed.blocks || []).some((block) => block.isCurrent)
-      ).length
-    };
-  }).filter((group) => group && group.beds.length > 0);
+    return { ...group, shownBeds, blockedBeds: group.beds.filter(isBlockedNow) };
+  }).filter((group) => group && group.shownBeds.length > 0);
 
   filteredGroups.forEach((group, index) => {
-    const baseRoomNo = group.baseRoomNo;
-    const { totalBeds, blockedBeds } = group;
-    
-    // Status text
+    const { baseRoomNo, beds, blockedBeds } = group;
+    const isExpanded = !collapsedRooms.has(baseRoomNo);
+
     let statusText = 'available';
-    if (blockedBeds === totalBeds) {
+    if (blockedBeds.length === beds.length) {
       statusText = '<span style="color:#c0392b; font-weight:bold;">blocked</span>';
-    } else if (blockedBeds > 0) {
-      statusText = `<span style="color:#856404; font-weight:bold;">partially blocked (${blockedBeds}/${totalBeds})</span>`;
+    } else if (blockedBeds.length > 0) {
+      statusText = `<span style="color:#856404; font-weight:bold;">partially blocked (${blockedBeds.length}/${beds.length})</span>`;
     }
 
-    // Action button for the entire room
-    const allPermanentlyBlocked = bedsOfRoom(baseRoomNo).every((bed) =>
-      (bed.blocks || []).some((b) => b.isCurrent && !b.end_date)
-    );
     const safeBaseRoomNo = escapeHtml(baseRoomNo);
     const safeRoomType = escapeHtml(group.roomtype);
     const safeGender = escapeHtml(group.gender);
-    const actionHtml = allPermanentlyBlocked
-      ? `<span style="color:#aaa; cursor:not-allowed;">Block Room</span>`
-      : `<a href="#" data-action="block-room" data-room="${safeBaseRoomNo}">Block Room</a>`;
+    const allBlocked = blockedBeds.length === beds.length;
+    const roomActionHtml = quickLinks(
+      allBlocked ? beds : beds.filter((bed) => !isBlockedNow(bed)),
+      allBlocked,
+      'block-dates-room',
+      `data-room="${safeBaseRoomNo}"`
+    );
 
     const parentRow = document.createElement('tr');
     parentRow.style.cursor = 'pointer';
-    parentRow.className = expandedRooms.has(baseRoomNo) ? 'parent-row expanded' : 'parent-row';
+    parentRow.className = isExpanded ? 'parent-row expanded' : 'parent-row';
     parentRow.dataset.room = baseRoomNo;
     parentRow.dataset.type = group.roomtype;
     parentRow.dataset.gender = group.gender;
     parentRow.innerHTML = `
       <td style="text-align: center;"><input type="checkbox" class="room-checkbox" data-room="${safeBaseRoomNo}" /></td>
       <td>
-        <span class="toggle-icon" style="margin-right: 6px; font-size: 0.85em; color: #34495e; display: inline-block; width: 12px;">${expandedRooms.has(baseRoomNo) ? '▼' : '▶'}</span>
+        <span class="toggle-icon" style="margin-right: 6px; font-size: 0.85em; color: #34495e; display: inline-block; width: 12px;">${isExpanded ? '▼' : '▶'}</span>
         ${index + 1}
       </td>
       <td style="font-weight:bold;">
@@ -591,23 +514,17 @@ function renderTable() {
       <td>${safeRoomType}</td>
       <td>${safeGender}</td>
       <td>${statusText}</td>
-      <td>${actionHtml}</td>
+      <td>${roomActionHtml}</td>
     `;
-    
+
     tableBody.appendChild(parentRow);
 
-    // Render child rows representing individual beds
-    group.beds.forEach((bed, subIndex) => {
-      const isBedPermanentlyBlocked = (bed.blocks || []).some((b) => b.isCurrent && !b.end_date);
+    group.shownBeds.forEach((bed, subIndex) => {
       const safeBedNo = escapeHtml(bed.roomno);
-      const bedActionHtml = isBedPermanentlyBlocked
-        ? `<span style="color:#aaa; cursor:not-allowed;">Block Bed</span>`
-        : `<a href="#" data-action="block-bed" data-bed="${safeBedNo}">Block Bed</a>`;
-
       const childRow = document.createElement('tr');
       childRow.className = 'child-row';
       childRow.dataset.room = baseRoomNo;
-      childRow.style.display = expandedRooms.has(baseRoomNo) ? 'table-row' : 'none';
+      childRow.style.display = isExpanded ? 'table-row' : 'none';
       childRow.style.backgroundColor = '#fcfcfc';
       childRow.innerHTML = `
         <td style="text-align: center;"><input type="checkbox" class="bed-checkbox" data-room="${safeBaseRoomNo}" data-bed="${safeBedNo}" /></td>
@@ -616,27 +533,27 @@ function renderTable() {
         <td></td>
         <td></td>
         <td>${renderBlocks(bed.blocks)}</td>
-        <td>${bedActionHtml}</td>
+        <td>${quickLinks([bed], isBlockedNow(bed), 'block-dates', `data-bed="${safeBedNo}"`)}</td>
       `;
       tableBody.appendChild(childRow);
     });
   });
 
-  // Apply search query filter if any exists
   filterTable();
 }
 
-// One listener for the table body: row toggle, action links, checkboxes.
 function onTableClick(e) {
   const tableBody = e.currentTarget;
   const actionEl = e.target.closest('[data-action]');
   if (actionEl && tableBody.contains(actionEl)) {
     e.preventDefault();
     const { action } = actionEl.dataset;
-    if (action === 'block-room') openBlockModal(bedsOfRoom(actionEl.dataset.room)?.[0]?.roomno ?? actionEl.dataset.room, true);
-    else if (action === 'block-bed') openBlockModal(actionEl.dataset.bed, false);
+    if (action === 'block') blockFromToday(actionEl.dataset.beds.split(','));
+    else if (action === 'unblock') unblockNow(actionEl.dataset.beds.split(','));
+    else if (action === 'block-dates-room') openBlockModal(bedsOfRoom(actionEl.dataset.room)[0]?.roomno ?? actionEl.dataset.room, true);
+    else if (action === 'block-dates') openBlockModal(actionEl.dataset.bed, false);
     else if (action === 'edit-room') openUpdateRoomModal(actionEl.dataset.room, actionEl.dataset.type, actionEl.dataset.gender);
-    else if (action === 'cancel-block') openCancelBlockModal(actionEl.dataset.blockId);
+    else if (action === 'cancel-block') cancelOneBlock(actionEl.dataset.blockId);
     return;
   }
   const checkbox = e.target.closest('input[type="checkbox"]');
@@ -652,12 +569,12 @@ function onTableClick(e) {
   const toggleIcon = parentRow.querySelector('.toggle-icon');
   if (parentRow.classList.contains('expanded')) {
     parentRow.classList.remove('expanded');
-    expandedRooms.delete(baseRoomNo);
+    collapsedRooms.add(baseRoomNo);
     toggleIcon.textContent = '▶';
     childRows.forEach((row) => (row.style.display = 'none'));
   } else {
     parentRow.classList.add('expanded');
-    expandedRooms.add(baseRoomNo);
+    collapsedRooms.delete(baseRoomNo);
     toggleIcon.textContent = '▼';
     childRows.forEach((row) => (row.style.display = 'table-row'));
   }
@@ -681,36 +598,18 @@ document.addEventListener('DOMContentLoaded', async function () {
   document.getElementById('blockConfirmBtn').addEventListener('click', submitBlock);
   document.getElementById('updateCancelBtn').addEventListener('click', closeUpdateRoomModal);
   document.getElementById('updateConfirmBtn').addEventListener('click', submitUpdateRoom);
-  document.getElementById('cancelBlockAllBtn').addEventListener('click', () => runCancelBlock(true));
-  document.getElementById('cancelBlockOneBtn').addEventListener('click', () => runCancelBlock(false));
-  document.getElementById('cancelBlockKeepBtn').addEventListener('click', closeCancelBlockModal);
   document.getElementById('modalStartDate').addEventListener('change', (e) => {
     document.getElementById('modalEndDate').min = e.target.value;
   });
 
-  const blockFilter = document.getElementById('blockFilter');
-  blockFilter.addEventListener('change', renderTable);
-
-  const typeFilter = document.getElementById('typeFilter');
-  typeFilter.addEventListener('change', renderTable);
-
-  const genderFilter = document.getElementById('genderFilter');
-  genderFilter.addEventListener('change', renderTable);
-
-  const searchInput = document.getElementById('tableSearch');
-  searchInput.addEventListener('input', filterTable);
+  document.getElementById('blockFilter').addEventListener('change', renderTable);
+  document.getElementById('typeFilter').addEventListener('change', renderTable);
+  document.getElementById('genderFilter').addEventListener('change', renderTable);
+  document.getElementById('tableSearch').addEventListener('input', filterTable);
 
   try {
-    const response = await fetch(`${CONFIG.basePath}/stay/room_list`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${sessionStorage.getItem('token')}`
-      }
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
+    const { ok, data } = await api('/room_list');
+    if (!ok) {
       alert(`Error: ${data.message}`);
       return;
     }
@@ -720,7 +619,6 @@ document.addEventListener('DOMContentLoaded', async function () {
       blocks: (room.blocks || []).map(decorateBlock)
     }));
     renderTable();
-
   } catch (error) {
     console.error('Error fetching room list:', error);
     alert('Failed to load room list. Please try again.');
