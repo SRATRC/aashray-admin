@@ -402,7 +402,7 @@ window.showBookingDetailsModal = function (txIndex) {
   } else if (statusStr.includes('CANCEL')) {
     statusBadge = '<span style="background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">CANCELLED</span>';
   } else if (statusStr) {
-    statusBadge = `<span style="background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${statusStr}</span>`;
+    statusBadge = `<span style="background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${esc(statusStr)}</span>`;
   }
 
   let specificDetailsHtml = '';
@@ -412,23 +412,23 @@ window.showBookingDetailsModal = function (txIndex) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
           <div style="grid-column: span 2;">
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Route</div>
-            <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${bd.pickup_point || '-'} &rarr; ${bd.drop_point || '-'}</div>
+            <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${esc(bd.pickup_point || '-')} &rarr; ${esc(bd.drop_point || '-')}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Travel Date</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${bd.date || '-'}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(bd.date || '-')}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Travel Type</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${bd.travel_type || '-'}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(bd.travel_type || '-')}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Passengers</div>
-            <div style="font-size: 13px; font-weight: 700; color: #2563eb;">${bd.total_people || 1} person(s)</div>
+            <div style="font-size: 13px; font-weight: 700; color: #2563eb;">${esc(bd.total_people || 1)} person(s)</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Card No</div>
-            <div style="font-size: 13px; font-family: monospace; font-weight: 600; color: #0f172a;">${bd.cardno || '-'}</div>
+            <div style="font-size: 13px; font-family: monospace; font-weight: 600; color: #0f172a;">${esc(bd.cardno || '-')}</div>
           </div>
         </div>
       `;
@@ -437,11 +437,11 @@ window.showBookingDetailsModal = function (txIndex) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Type</div>
-            <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${bd.bookingType || 'Booking'}</div>
+            <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${esc(bd.bookingType || 'Booking')}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Status</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${bd.status || '-'}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(bd.status || '-')}</div>
           </div>
         </div>
       `;
@@ -467,8 +467,8 @@ window.showBookingDetailsModal = function (txIndex) {
       <div>
         <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Booking ID</div>
         <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
-          <span style="font-family: monospace; font-size: 13px; font-weight: 700; color: #0f172a; word-break: break-all;">${bookingId}</span>
-          <button type="button" onclick="copyToClipboard('${bookingId}', this)" title="Copy ID" style="background: none; border: none; cursor: pointer; padding: 2px 4px; font-size: 12px; color: #94a3b8;">📋</button>
+          <span style="font-family: monospace; font-size: 13px; font-weight: 700; color: #0f172a; word-break: break-all;">${esc(bookingId)}</span>
+          <button type="button" data-copy="${esc(bookingId)}" onclick="copyToClipboard(this.dataset.copy, this)" title="Copy ID" style="background: none; border: none; cursor: pointer; padding: 2px 4px; font-size: 12px; color: #94a3b8;">📋</button>
         </div>
       </div>
       <div style="margin-left: 12px;">
@@ -499,8 +499,8 @@ window.showBookingDetailsModal = function (txIndex) {
       ${tx && tx.razorpay_order_id ? `
         <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dotted #93c5fd; font-size: 11px; display: flex; align-items: center; gap: 4px;">
           <span style="color: #64748b;">Order ID:</span>
-          <span style="font-family: monospace; color: #0f172a;">${tx.razorpay_order_id}</span>
-          <button type="button" onclick="copyToClipboard('${tx.razorpay_order_id}', this)" title="Copy Order ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8;">📋</button>
+          <span style="font-family: monospace; color: #0f172a;">${esc(tx.razorpay_order_id)}</span>
+          <button type="button" data-copy="${esc(tx.razorpay_order_id)}" onclick="copyToClipboard(this.dataset.copy, this)" title="Copy Order ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8;">📋</button>
         </div>
       ` : ''}
     </div>

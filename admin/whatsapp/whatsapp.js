@@ -84,7 +84,7 @@ async function checkStatus(isManualClick = false) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     const data = result.data || {};
 
     // 1. Update Connection Status Badge
@@ -150,7 +150,7 @@ async function resetWhatsAppSession() {
       }
     });
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(result.message || `HTTP error! status: ${response.status}`);
     }
