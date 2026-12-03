@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : `<span class="badge-balance-zero">₹0</span>`;
 
       html += `
-        <tr>
+        <tr data-idx="${idx}">
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
           <td><strong style="font-family: monospace;">${esc(item.cardno) || '-'}</strong></td>
           <td><span style="font-weight: 600; color: #0f172a;">${esc(item.issuedto) || '-'}</span></td>
@@ -357,7 +357,12 @@ window.copyToClipboard = function (text, btnElement) {
 
 // CSV Export Helpers
 function exportMainToCSV(dept) {
-  const exportList = getFilteredData(`${dept}Credit`);
+  const filtered = getFilteredData(`${dept}Credit`);
+  const visibleRows = Array.from(document.querySelectorAll('#foodCreditsTable tbody tr[data-idx]'))
+    .filter((tr) => tr.style.display !== 'none');
+  const exportList = visibleRows.length > 0
+    ? visibleRows.map((tr) => filtered[Number(tr.dataset.idx)]).filter(Boolean)
+    : filtered;
   if (!exportList || exportList.length === 0) {
     alert('No data to export.');
     return;
