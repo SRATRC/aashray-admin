@@ -1,3 +1,18 @@
+let currentData = [];
+let currentMemberCard = null;
+let currentMemberTxns = [];
+let currentTotalAdded = 0;
+let currentTotalUsed = 0;
+
+function esc(v) {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const tableBody = document.querySelector('#roomCreditsTable tbody');
   const searchInput = document.getElementById('searchInput');
@@ -9,12 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const resultCountLabel = document.getElementById('resultCountLabel');
   const exportMainBtn = document.getElementById('exportMainBtn');
   const exportLedgerBtn = document.getElementById('exportLedgerBtn');
-
-  let currentData = [];
-  let currentMemberCard = null;
-  let currentMemberTxns = [];
-  let currentTotalAdded = 0;
-  let currentTotalUsed = 0;
 
   if (exportMainBtn) {
     exportMainBtn.addEventListener('click', () => exportMainToCSV('room'));
@@ -80,14 +89,14 @@ document.addEventListener('DOMContentLoaded', () => {
       html += `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
-          <td><strong style="font-family: monospace;">${item.cardno || '-'}</strong></td>
-          <td><span style="font-weight: 600; color: #0f172a;">${item.issuedto || '-'}</span></td>
-          <td>${item.mobno || '-'}</td>
-          <td>${item.center || '-'}</td>
-          <td>${item.res_status || '-'}</td>
+          <td><strong style="font-family: monospace;">${esc(item.cardno) || '-'}</strong></td>
+          <td><span style="font-weight: 600; color: #0f172a;">${esc(item.issuedto) || '-'}</span></td>
+          <td>${esc(item.mobno) || '-'}</td>
+          <td>${esc(item.center) || '-'}</td>
+          <td>${esc(item.res_status) || '-'}</td>
           <td style="text-align: right;">${balanceBadge}</td>
           <td style="text-align: center;">
-            <button class="btn-view-ledger" onclick="openLedgerModal('${item.cardno}')">
+            <button class="btn-view-ledger" onclick="openLedgerModal('${esc(item.cardno)}')">
               View Ledger
             </button>
           </td>
@@ -153,19 +162,19 @@ async function openLedgerModal(cardno) {
     memberInfo.innerHTML = `
       <div class="member-info-item">
         <div class="info-label">Card Number</div>
-        <div class="info-val" style="font-family: monospace;">${card.cardno || '-'}</div>
+        <div class="info-val" style="font-family: monospace;">${esc(card.cardno) || '-'}</div>
       </div>
       <div class="member-info-item">
         <div class="info-label">Member Name</div>
-        <div class="info-val">${card.issuedto || '-'}</div>
+        <div class="info-val">${esc(card.issuedto) || '-'}</div>
       </div>
       <div class="member-info-item">
         <div class="info-label">Mobile Number</div>
-        <div class="info-val">${card.mobno || '-'}</div>
+        <div class="info-val">${esc(card.mobno) || '-'}</div>
       </div>
       <div class="member-info-item">
         <div class="info-label">Center</div>
-        <div class="info-val">${card.center || '-'}</div>
+        <div class="info-val">${esc(card.center) || '-'}</div>
       </div>
       <div class="member-info-item">
         <div class="info-label">Current Room Balance</div>
@@ -230,8 +239,8 @@ async function openLedgerModal(cardno) {
       if (bookingId) {
         bookingCell = `
           <div style="display: inline-flex; align-items: center; gap: 4px; max-width: 100%;">
-            <a href="javascript:void(0);" onclick="showBookingDetailsModal('${bookingId}')" title="Click to view booking details" style="color: #2563eb; text-decoration: none; border-bottom: 1px dotted #93c5fd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;">${bookingId}</a>
-            <button type="button" onclick="copyToClipboard('${bookingId}', this)" title="Copy Booking ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
+            <a href="javascript:void(0);" onclick="showBookingDetailsModal(${idx})" title="Click to view booking details" style="color: #2563eb; text-decoration: none; border-bottom: 1px dotted #93c5fd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;">${esc(bookingId)}</a>
+            <button type="button" onclick="copyToClipboard('${esc(bookingId)}', this)" title="Copy Booking ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
           </div>
         `;
       }
@@ -241,8 +250,8 @@ async function openLedgerModal(cardno) {
       if (orderId) {
         orderCell = `
           <div style="display: inline-flex; align-items: center; gap: 4px; max-width: 100%;">
-            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${orderId}</span>
-            <button type="button" onclick="copyToClipboard('${orderId}', this)" title="Copy Order ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(orderId)}</span>
+            <button type="button" onclick="copyToClipboard('${esc(orderId)}', this)" title="Copy Order ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
           </div>
         `;
       }
@@ -308,7 +317,7 @@ function exportMainToCSV(dept) {
     `"${item.mobno || ''}"`,
     `"${(item.center || '').replace(/"/g, '""')}"`,
     `"${(item.res_status || '').replace(/"/g, '""')}"`,
-    Number(item.currentBalance || 0)
+    Number(item.creditBalance || item.roomCredit || 0)
   ]);
   downloadCSV([headers, ...rows], `${dept}_credits_active_${new Date().toISOString().slice(0, 10)}.csv`);
 }
@@ -377,12 +386,13 @@ function closeBookingDetailModal() {
 }
 window.closeBookingDetailModal = closeBookingDetailModal;
 
-window.showBookingDetailsModal = function (bookingId) {
+window.showBookingDetailsModal = function (txIndex) {
   const modal = document.getElementById('bookingDetailModal');
   const body = document.getElementById('bookingDetailBody');
   if (!modal || !body) return;
 
-  const tx = (currentMemberTxns || []).find((t) => t.bookingid === bookingId);
+  const tx = (currentMemberTxns || [])[txIndex];
+  const bookingId = tx ? tx.bookingid : '';
   const bd = tx ? tx.booking_details : null;
 
   let statusBadge = '<span style="background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">RECORDED</span>';

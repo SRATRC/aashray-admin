@@ -1528,14 +1528,21 @@ async function openTravelCreditModal(cardno) {
     const txns = data.transactions || [];
 
     memberInfo.innerHTML = `
-      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Card No</span><br><strong style="font-family:monospace;">${card.cardno || '-'}</strong></div>
-      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Name</span><br><strong>${card.issuedto || '-'}</strong></div>
-      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Mobile</span><br><strong>${card.mobno || '-'}</strong></div>
-      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Center</span><br><strong>${card.center || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Card No</span><br><strong style="font-family:monospace;">${esc(card.cardno) || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Name</span><br><strong>${esc(card.issuedto) || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Mobile</span><br><strong>${esc(card.mobno) || '-'}</strong></div>
+      <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Center</span><br><strong>${esc(card.center) || '-'}</strong></div>
       <div><span style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">Travel Credit Balance</span><br><strong style="color:#2563eb; font-size:15px;">₹${(card.currentBalance || 0).toLocaleString()}</strong></div>
     `;
 
-    if (!txns || txns.length === 0) {
+    const activeTxns = (txns || []).filter((tx) => {
+      const isCredit = tx.transaction_type === 'CREDITED';
+      const creditAmt = Number(tx.credited_amount || 0);
+      const usedCredits = Number(tx.credits_used || tx.discount_used || 0);
+      return isCredit ? creditAmt > 0 : usedCredits > 0;
+    });
+
+    if (activeTxns.length === 0) {
       ledgerBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">No travel credit transactions recorded for this card.</td></tr>';
       ledgerNote.innerHTML = 'This member has no recorded travel credit additions or deductions.';
       return;
@@ -1545,10 +1552,12 @@ async function openTravelCreditModal(cardno) {
     let totalAdded = 0;
     let totalUsed = 0;
 
-    txns.forEach((tx, idx) => {
+    activeTxns.forEach((tx, idx) => {
       const isCredit = tx.transaction_type === 'CREDITED';
       const creditAmt = Number(tx.credited_amount || 0);
       const usedCredits = Number(tx.credits_used || tx.discount_used || 0);
+      const paidAmt = Number(tx.amount_paid || 0);
+      const unpaidAmt = Number(tx.amount_unpaid || 0);
 
       if (isCredit) {
         totalAdded += creditAmt;
@@ -1560,16 +1569,26 @@ async function openTravelCreditModal(cardno) {
         ? '<span style="background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700;">+ Added</span>'
         : '<span style="background:#fee2e2; color:#b91c1c; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700;">- Used</span>';
 
-      const amountFormatted = isCredit
-        ? `<strong style="color:#16a34a;">+ ₹${creditAmt.toLocaleString()}</strong>`
-        : `<strong style="color:#dc2626;">- ₹${usedCredits.toLocaleString()}</strong>`;
+      let amountFormatted = '';
+      if (isCredit) {
+        amountFormatted = `<strong style="color:#16a34a;">+ ₹${creditAmt.toLocaleString()}</strong>`;
+      } else {
+        amountFormatted = `<strong style="color:#dc2626;">- ₹${usedCredits.toLocaleString()}</strong>`;
+        if (paidAmt > 0) {
+          const totalBooking = usedCredits + paidAmt;
+          amountFormatted += `<div style="font-size:11px; color:#64748b; margin-top:2px; font-weight:500;">(Paid ₹${paidAmt.toLocaleString()} • Total ₹${totalBooking.toLocaleString()})</div>`;
+        } else if (unpaidAmt > 0) {
+          const totalBooking = usedCredits + unpaidAmt;
+          amountFormatted += `<div style="font-size:11px; color:#dc2626; margin-top:2px; font-weight:500;">(Unpaid ₹${unpaidAmt.toLocaleString()} • Total ₹${totalBooking.toLocaleString()})</div>`;
+        }
+      }
 
       rowsHtml += `
         <tr>
           <td style="text-align:center; color:#64748b; padding:10px 4px;">${idx + 1}</td>
           <td style="padding:10px 6px; font-size:12px; white-space:nowrap;">${new Date(tx.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
-          <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${tx.bookingid || '-'}</td>
-          <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${tx.razorpay_order_id || '-'}</td>
+          <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${esc(tx.bookingid) || '-'}</td>
+          <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${esc(tx.razorpay_order_id) || '-'}</td>
           <td style="text-align:center; padding:10px 4px;">${typeBadge}</td>
           <td style="text-align:right; padding:10px 6px;">${amountFormatted}</td>
           <td style="text-align:right; font-weight:700; color:#0f172a; padding:10px 6px;">₹${(tx.remaining_credit || 0).toLocaleString()}</td>
