@@ -1,5 +1,8 @@
 function parseSortValue(text) {
   if (!text) return '';
+  if (/^₹[\d,]+(?:\.\d+)?$/.test(text)) {
+    return Number(text.replace(/[₹,]/g, '')).toFixed(2).padStart(20, '0');
+  }
   const dateMatch = text.match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
   if (dateMatch) {
     const [, day, month, year, hour = '00', min = '00'] = dateMatch;

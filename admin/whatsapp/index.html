@@ -766,9 +766,14 @@
                   <span style="color: #64748b; font-size: 0.85rem;" id="lastUpdated">Last checked: -</span>
                 </div>
               </div>
-              <button class="btn btn-primary" id="refreshBtn" onclick="checkStatus(true)" style="padding: 8px 18px; font-size: 0.85rem; width: auto; margin: 0;">
-                Refresh Status
-              </button>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-primary" id="refreshBtn" onclick="checkStatus(true)" style="padding: 8px 18px; font-size: 0.85rem; width: auto; margin: 0;">
+                  Refresh Status
+                </button>
+                <button class="btn" id="resetWaBtn" onclick="resetWhatsAppSession()" style="padding: 8px 16px; font-size: 0.85rem; width: auto; margin: 0; background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                  Reset / Re-link WhatsApp
+                </button>
+              </div>
             </div>
 
             <div class="qr-container" id="qrContainer" style="display: none; margin-top: 16px;">
