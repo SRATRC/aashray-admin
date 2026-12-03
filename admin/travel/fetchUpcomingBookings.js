@@ -288,7 +288,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     <td>${b.bookingDate}</td>
     <td>
       ${b.cardno && canViewTravelCredits()
-        ? `<a href="javascript:void(0);" onclick="openTravelCreditModal('${esc(b.cardno)}')" style="color:#0284c7; text-decoration:underline; font-weight:600; cursor:pointer;" title="Click to view travel credit ledger">${esc(b.issuedto)}</a>`
+        ? `<a href="javascript:void(0);" data-cardno="${esc(b.cardno)}" onclick="openTravelCreditModal(this.dataset.cardno)" style="color:#0284c7; text-decoration:underline; font-weight:600; cursor:pointer;" title="Click to view travel credit ledger">${esc(b.issuedto)}</a>`
         : esc(b.issuedto || '-')}
     </td>
 <td>
@@ -1507,6 +1507,7 @@ async function openTravelCreditModal(cardno) {
   const ledgerNote = document.getElementById('creditModalLedgerNote');
 
   modal.style.display = 'flex';
+  const reqId = (openTravelCreditModal._seq = (openTravelCreditModal._seq || 0) + 1);
   memberInfo.innerHTML = '<div style="color:#64748b;">Loading member details...</div>';
   ledgerBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Loading transaction history...</td></tr>';
   ledgerNote.innerHTML = '';
@@ -1524,6 +1525,7 @@ async function openTravelCreditModal(cardno) {
     }
 
     const { data } = await res.json();
+    if (reqId !== openTravelCreditModal._seq) return;
     const card = data.card || {};
     const txns = data.transactions || [];
 
@@ -1599,8 +1601,10 @@ async function openTravelCreditModal(cardno) {
     ledgerBody.innerHTML = rowsHtml;
     ledgerNote.innerHTML = `<strong>Audit Summary:</strong> Total credits added: <strong>₹${totalAdded.toLocaleString()}</strong> | Total credits redeemed: <strong>₹${totalUsed.toLocaleString()}</strong> | Net remaining balance: <strong>₹${(card.currentBalance || 0).toLocaleString()}</strong>`;
   } catch (err) {
+    if (reqId !== openTravelCreditModal._seq) return;
     console.error('Error fetching travel credit ledger:', err);
-    ledgerBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626; padding:20px;">Failed to load travel credit ledger: ${err.message}</td></tr>`;
+    memberInfo.innerHTML = '';
+    ledgerBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626; padding:20px;">Failed to load travel credit ledger: ${esc(err.message)}</td></tr>`;
   }
 }
 

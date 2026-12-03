@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td>${esc(item.res_status) || '-'}</td>
           <td style="text-align: right;">${balanceBadge}</td>
           <td style="text-align: center;">
-            <button class="btn-view-ledger" onclick="openLedgerModal('${esc(item.cardno)}')">
+            <button class="btn-view-ledger" data-cardno="${esc(item.cardno)}" onclick="openLedgerModal(this.dataset.cardno)">
               View Ledger
             </button>
           </td>
@@ -186,6 +186,12 @@ async function openLedgerModal(cardno) {
   const ledgerTableBody = document.querySelector('#modalLedgerTable tbody');
   const ledgerNote = document.getElementById('modalLedgerNote');
 
+  const reqId = (openLedgerModal._seq = (openLedgerModal._seq || 0) + 1);
+  currentMemberCard = null;
+  currentMemberTxns = [];
+  currentTotalAdded = 0;
+  currentTotalUsed = 0;
+
   modal.style.display = 'flex';
   memberInfo.innerHTML = '<div style="color: #64748b;">Loading member profile...</div>';
   ledgerTableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">Loading transaction history...</td></tr>';
@@ -204,6 +210,7 @@ async function openLedgerModal(cardno) {
     }
 
     const { data } = await res.json();
+    if (reqId !== openLedgerModal._seq) return;
     const card = data.card || {};
     const txns = data.transactions || [];
 
@@ -238,7 +245,7 @@ async function openLedgerModal(cardno) {
     const activeTxns = (txns || []).filter((tx) => {
       const isCredit = tx.transaction_type === 'CREDITED';
       const creditAmt = Number(tx.credited_amount || 0);
-      const usedCredits = Number(tx.credits_used || tx.discount_used || 0);
+      const usedCredits = Number(tx.credits_used ?? tx.discount_used ?? 0);
       return isCredit ? creditAmt > 0 : usedCredits > 0;
     });
 
@@ -258,7 +265,7 @@ async function openLedgerModal(cardno) {
     activeTxns.forEach((tx, idx) => {
       const isCredit = tx.transaction_type === 'CREDITED';
       const creditAmt = Number(tx.credited_amount || 0);
-      const usedCredits = Number(tx.credits_used || tx.discount_used || 0);
+      const usedCredits = Number(tx.credits_used ?? tx.discount_used ?? 0);
       const paidAmt = Number(tx.amount_paid || 0);
       const unpaidAmt = Number(tx.amount_unpaid || 0);
 
@@ -292,7 +299,7 @@ async function openLedgerModal(cardno) {
         bookingCell = `
           <div style="display: inline-flex; align-items: center; gap: 4px; max-width: 100%;">
             <a href="javascript:void(0);" onclick="showBookingDetailsModal(${idx})" title="Click to view booking details" style="color: #2563eb; text-decoration: none; border-bottom: 1px dotted #93c5fd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;">${esc(bookingId)}</a>
-            <button type="button" onclick="copyToClipboard('${esc(bookingId)}', this)" title="Copy Booking ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
+            <button type="button" data-copy="${esc(bookingId)}" onclick="copyToClipboard(this.dataset.copy, this)" title="Copy Booking ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
           </div>
         `;
       }
@@ -303,7 +310,7 @@ async function openLedgerModal(cardno) {
         orderCell = `
           <div style="display: inline-flex; align-items: center; gap: 4px; max-width: 100%;">
             <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(orderId)}</span>
-            <button type="button" onclick="copyToClipboard('${esc(orderId)}', this)" title="Copy Order ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
+            <button type="button" data-copy="${esc(orderId)}" onclick="copyToClipboard(this.dataset.copy, this)" title="Copy Order ID" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 11px; color: #94a3b8; line-height: 1;" onmouseover="this.style.color='#1e293b'" onmouseout="this.style.color='#94a3b8'">📋</button>
           </div>
         `;
       }
@@ -327,8 +334,10 @@ async function openLedgerModal(cardno) {
     ledgerTableBody.innerHTML = rowsHtml;
     ledgerNote.innerHTML = `<strong>Audit Summary:</strong> Total credits added: <strong>₹${totalAdded.toLocaleString()}</strong> | Total credits redeemed: <strong>₹${totalUsed.toLocaleString()}</strong> | Net remaining balance: <strong>₹${(card.currentBalance || 0).toLocaleString()}</strong>`;
   } catch (err) {
+    if (reqId !== openLedgerModal._seq) return;
     console.error('Error fetching ledger:', err);
-    ledgerTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #dc2626; padding: 20px;">Failed to load transaction history: ${err.message}</td></tr>`;
+    memberInfo.innerHTML = '';
+    ledgerTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #dc2626; padding: 20px;">Failed to load transaction history: ${esc(err.message)}</td></tr>`;
   }
 }
 
@@ -358,10 +367,9 @@ window.copyToClipboard = function (text, btnElement) {
 // CSV Export Helpers
 function exportMainToCSV(dept) {
   const filtered = getFilteredData(`${dept}Credit`);
-  const visibleRows = Array.from(document.querySelectorAll('#travelCreditsTable tbody tr[data-idx]'))
-    .filter((tr) => tr.style.display !== 'none');
-  const exportList = visibleRows.length > 0
-    ? visibleRows.map((tr) => filtered[Number(tr.dataset.idx)]).filter(Boolean)
+  const renderedRows = Array.from(document.querySelectorAll('#travelCreditsTable tbody tr[data-idx]'));
+  const exportList = renderedRows.length > 0
+    ? renderedRows.filter((tr) => tr.style.display !== 'none').map((tr) => filtered[Number(tr.dataset.idx)]).filter(Boolean)
     : filtered;
   if (!exportList || exportList.length === 0) {
     alert('No data to export.');
