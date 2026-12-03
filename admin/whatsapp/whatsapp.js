@@ -84,7 +84,7 @@ async function checkStatus(isManualClick = false) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     const data = result.data || {};
 
     // 1. Update Connection Status Badge
@@ -121,6 +121,64 @@ async function checkStatus(isManualClick = false) {
     if (isManualClick && refreshBtn) {
       refreshBtn.disabled = false;
       refreshBtn.textContent = 'Refresh Status';
+    }
+  }
+}
+
+// Clear stored session and trigger a fresh QR code
+async function resetWhatsAppSession() {
+  if (!confirm('Reset the current WhatsApp session and generate a new QR code? Active WhatsApp automation will pause until you scan the new QR.')) {
+    return;
+  }
+
+  const resetBtn = document.getElementById('resetWaBtn');
+  const badge = document.getElementById('statusBadge');
+  const qrContainer = document.getElementById('qrContainer');
+
+  if (resetBtn) {
+    resetBtn.disabled = true;
+    resetBtn.textContent = 'Resetting...';
+  }
+
+  try {
+    const token = sessionStorage.getItem('token');
+    const response = await fetch(`${CONFIG.baseUrl}/admin/wa/reset`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.message || `HTTP error! status: ${response.status}`);
+    }
+
+    if (badge) {
+      badge.className = 'status-badge status-connecting';
+      badge.textContent = 'Connecting';
+    }
+    if (qrContainer) {
+      qrContainer.style.display = 'none';
+    }
+    if (typeof showToast === 'function') {
+      showToast(result.message || 'Session reset. Waiting for QR code...', 'info');
+    }
+
+    setTimeout(() => checkStatus(false), 3000);
+    setTimeout(() => checkStatus(false), 6000);
+  } catch (err) {
+    console.error('Failed to reset WhatsApp session:', err);
+    if (typeof showToast === 'function') {
+      showToast(`Reset failed: ${err.message}`, 'error');
+    } else {
+      alert(`Failed to reset WhatsApp session: ${err.message}`);
+    }
+  } finally {
+    if (resetBtn) {
+      resetBtn.disabled = false;
+      resetBtn.textContent = 'Reset / Re-link WhatsApp';
     }
   }
 }
