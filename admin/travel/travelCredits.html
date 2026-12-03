@@ -22,6 +22,7 @@
   <script src="../../sessionstorage.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
   <script src="../../style/js/exportToExcel.js"></script>
+  <script src="../../style/js/tableSortFilter.js" defer></script>
   <script src="travelCredits.js" defer></script>
 
   <!-- Shared Styles -->
@@ -147,7 +148,7 @@
     .ledger-modal-content {
       background: #ffffff;
       border-radius: 12px;
-      max-width: 1050px;
+      max-width: 1120px;
       width: 96%;
       max-height: 90vh;
       overflow-y: auto;
@@ -242,7 +243,7 @@
     <div class="container">
       <div class="whitesec">
         <div class="inner-padding">
-          <div class="frm-head" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px;">
+          <div class="frm-head" style="text-align: center; margin-bottom: 20px;">
             <div>
               <h1 style="margin: 0 0 5px 0;">Travel Credit Management</h1>
               <p style="margin: 0; color: #64748b; font-size: 13px;">Monitor travel credits, search any member's balance, and audit step-by-step credit ledgers.</p>
@@ -269,8 +270,15 @@
               <button class="btn-primary-action" id="searchBtn">Search</button>
               <button class="btn-secondary-action" id="clearBtn">Clear</button>
             </div>
-          <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <div id="resultCountLabel" style="font-weight: 600; color: #475569; font-size: 14px;"></div>
+          <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div id="resultCountLabel" style="font-weight: 600; color: #475569; font-size: 14px;"></div>
+              <div id="balanceFilterGroup" style="display: inline-flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn-balance-filter active" data-filter="all" style="padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #2563eb; background: #2563eb; color: #fff;">All</button>
+                <button type="button" class="btn-balance-filter" data-filter="active" style="padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #475569;">Active (&gt; ₹0)</button>
+                <button type="button" class="btn-balance-filter" data-filter="zero" style="padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #475569;">₹0 History</button>
+              </div>
+            </div>
             <button class="btn-secondary-action" id="exportMainBtn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer;">
               📥 Export CSV
             </button>
@@ -281,14 +289,14 @@
             <table id="travelCreditsTable" class="table table-striped table-bordered" style="width: 100%;">
               <thead>
                 <tr>
-                  <th style="width: 50px; text-align: center;">#</th>
+                  <th class="no-enhance" style="width: 50px; text-align: center;">#</th>
                   <th>Card No</th>
                   <th>Mumukshu Name</th>
                   <th>Mobile No</th>
                   <th>Center</th>
                   <th>Status</th>
                   <th style="text-align: right;">Travel Credit Balance</th>
-                  <th style="width: 140px; text-align: center;">Action</th>
+                  <th class="no-enhance" style="width: 140px; text-align: center;">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -325,17 +333,17 @@
           </button>
         </div>
 
-        <div class="table-responsive" style="overflow-x: hidden;">
+        <div class="table-responsive" style="overflow-x: auto;">
           <table class="table table-bordered table-striped" style="font-size: 13px; width: 100%; table-layout: fixed; margin-bottom: 0;" id="modalLedgerTable">
             <thead>
               <tr style="background: #f8fafc;">
                 <th style="width: 4%; text-align: center; padding: 10px 4px;">#</th>
-                <th style="width: 17%; padding: 10px 6px;">Date & Time</th>
-                <th style="width: 27%; padding: 10px 6px;">Booking ID</th>
-                <th style="width: 20%; padding: 10px 6px;">Order ID</th>
-                <th style="width: 10%; text-align: center; padding: 10px 4px;">Type</th>
-                <th style="width: 11%; text-align: right; padding: 10px 6px;">Amount</th>
-                <th style="width: 11%; text-align: right; padding: 10px 6px;">Balance</th>
+                <th style="width: 15%; padding: 10px 6px;">Date & Time</th>
+                <th style="width: 25%; padding: 10px 6px;">Booking ID</th>
+                <th style="width: 19%; padding: 10px 6px;">Order ID</th>
+                <th style="width: 9%; text-align: center; padding: 10px 4px;">Type</th>
+                <th style="width: 14%; text-align: right; padding: 10px 6px;">Amount</th>
+                <th style="width: 14%; text-align: right; padding: 10px 8px;">Balance</th>
               </tr>
             </thead>
             <tbody>

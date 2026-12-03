@@ -3,6 +3,18 @@ let currentMemberCard = null;
 let currentMemberTxns = [];
 let currentTotalAdded = 0;
 let currentTotalUsed = 0;
+let activeBalanceFilter = 'all';
+let lastSummary = null;
+
+function getFilteredData(creditKey) {
+  if (activeBalanceFilter === 'active') {
+    return currentData.filter((item) => Number(item.creditBalance || item[creditKey] || 0) > 0);
+  }
+  if (activeBalanceFilter === 'zero') {
+    return currentData.filter((item) => Number(item.creditBalance || item[creditKey] || 0) === 0);
+  }
+  return currentData;
+}
 
 function esc(v) {
   return String(v ?? '')
@@ -55,25 +67,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const { data, summary } = await res.json();
       currentData = data || [];
+      lastSummary = summary || null;
 
       if (summary) {
         summaryCards.style.display = 'flex';
         metricActiveMembers.textContent = summary.totalMembers.toLocaleString();
         metricTotalCredits.textContent = `₹${summary.totalCreditsAmount.toLocaleString()}`;
-        resultCountLabel.textContent = `Showing ${currentData.length} members with active credit balances`;
       } else {
         summaryCards.style.display = 'none';
-        resultCountLabel.textContent = `Found ${currentData.length} matching card(s)`;
       }
 
-      renderTable(currentData);
+      const filtered = getFilteredData('utsavCredit');
+      updateResultCount(filtered.length);
+      renderTable(filtered);
     } catch (err) {
       console.error('Error fetching utsav credits:', err);
       tableBody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #dc2626; padding: 25px;">Failed to load utsav credits: ${err.message}</td></tr>`;
     }
   }
 
+  function updateResultCount(visibleCount) {
+    if (lastSummary) {
+      resultCountLabel.textContent = `Showing ${visibleCount} members (${lastSummary.totalMembers.toLocaleString()} with active balance)`;
+    } else {
+      resultCountLabel.textContent = `Showing ${visibleCount} matching card(s)`;
+    }
+  }
+
   function renderTable(list) {
+    const tableEl = document.getElementById('utsavCreditsTable');
+    if (tableEl) {
+      tableEl._columnFilters = {};
+    }
     if (!list || list.length === 0) {
       tableBody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: #64748b;">No members found.</td></tr>';
       return;
@@ -105,7 +130,34 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     tableBody.innerHTML = html;
+    if (typeof window.enhanceTable === 'function') {
+      window.enhanceTable('utsavCreditsTable', null, true);
+    }
   }
+
+  const utsavTableEl = document.getElementById('utsavCreditsTable');
+  if (utsavTableEl) {
+    utsavTableEl.addEventListener('tableFilterChanged', () => {
+      const visible = Array.from(tableBody.querySelectorAll('tr')).filter((r) => r.style.display !== 'none').length;
+      updateResultCount(visible);
+    });
+  }
+
+  document.querySelectorAll('#balanceFilterGroup .btn-balance-filter').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeBalanceFilter = btn.dataset.filter || 'all';
+      document.querySelectorAll('#balanceFilterGroup .btn-balance-filter').forEach((b) => {
+        const isActive = b === btn;
+        b.classList.toggle('active', isActive);
+        b.style.background = isActive ? '#2563eb' : '#fff';
+        b.style.color = isActive ? '#fff' : '#475569';
+        b.style.borderColor = isActive ? '#2563eb' : '#cbd5e1';
+      });
+      const filtered = getFilteredData('utsavCredit');
+      updateResultCount(filtered.length);
+      renderTable(filtered);
+    });
+  });
 
   // Event Listeners for Search
   searchBtn.addEventListener('click', () => {
@@ -305,12 +357,13 @@ window.copyToClipboard = function (text, btnElement) {
 
 // CSV Export Helpers
 function exportMainToCSV(dept) {
-  if (!currentData || currentData.length === 0) {
+  const exportList = getFilteredData(`${dept}Credit`);
+  if (!exportList || exportList.length === 0) {
     alert('No data to export.');
     return;
   }
   const headers = ['Sr No', 'Card No', 'Mumukshu Name', 'Mobile No', 'Center', 'Status', `${dept.toUpperCase()} Credit Balance`];
-  const rows = currentData.map((item, idx) => [
+  const rows = exportList.map((item, idx) => [
     idx + 1,
     `"${item.cardno || ''}"`,
     `"${(item.issuedto || '').replace(/"/g, '""')}"`,
