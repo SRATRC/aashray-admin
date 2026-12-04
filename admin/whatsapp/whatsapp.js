@@ -32,6 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Hide Reset / Re-link WhatsApp button for non-super-admin roles (including read-only)
+  const resetWaBtn = document.getElementById('resetWaBtn');
+  if (resetWaBtn && !isSuperAdmin) {
+    resetWaBtn.style.display = 'none';
+  }
+
   // Initial checks and loads if status badge element exists on page
   if (document.getElementById('statusBadge')) {
     checkStatus();
@@ -72,7 +78,10 @@ async function checkStatus(isManualClick = false) {
 
   try {
     const token = sessionStorage.getItem('token');
-    const response = await fetch(`${CONFIG.baseUrl}/admin/wa/qr`, {
+    const roles = JSON.parse(sessionStorage.getItem('roles') || '[]');
+    const canViewQr = roles.some((r) => ['superAdmin', 'utsavAdmin', 'adhyayanAdmin', 'officeAdmin'].includes(r));
+    const endpoint = canViewQr ? '/admin/wa/qr' : '/admin/wa/status';
+    const response = await fetch(`${CONFIG.baseUrl}${endpoint}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -97,11 +106,15 @@ async function checkStatus(isManualClick = false) {
       badge.classList.add('status-connecting');
       badge.textContent = 'Connecting';
       qrContainer.style.display = 'none';
-    } else if (data.status === 'qr_ready' && data.qr) {
+    } else if (data.status === 'qr_ready') {
       badge.classList.add('status-qr');
       badge.textContent = 'Action Required';
-      qrImage.src = data.qr;
-      qrContainer.style.display = 'block';
+      if (data.qr) {
+        qrImage.src = data.qr;
+        qrContainer.style.display = 'block';
+      } else {
+        qrContainer.style.display = 'none';
+      }
     } else {
       badge.classList.add('status-disconnected');
       badge.textContent = 'Disconnected';
