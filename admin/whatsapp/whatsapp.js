@@ -106,11 +106,15 @@ async function checkStatus(isManualClick = false) {
       badge.classList.add('status-connecting');
       badge.textContent = 'Connecting';
       qrContainer.style.display = 'none';
-    } else if (data.status === 'qr_ready' && data.qr) {
+    } else if (data.status === 'qr_ready') {
       badge.classList.add('status-qr');
       badge.textContent = 'Action Required';
-      qrImage.src = data.qr;
-      qrContainer.style.display = 'block';
+      if (data.qr) {
+        qrImage.src = data.qr;
+        qrContainer.style.display = 'block';
+      } else {
+        qrContainer.style.display = 'none';
+      }
     } else {
       badge.classList.add('status-disconnected');
       badge.textContent = 'Disconnected';
