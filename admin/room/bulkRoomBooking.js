@@ -228,7 +228,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
+  function warningText(warning) {
+    if (!warning) return '';
+    if (typeof warning === 'string') return warning;
+    return typeof warning.message === 'string' ? warning.message : '';
+  }
+
+  function resultLine(r) {
+    const who = r.name ? `${r.name}${r.cardno ? ` (${r.cardno})` : ''}` : r.cardno || 'Guest';
+    const where = !r.roomno || r.roomno === 'NA' ? 'waitlisted' : `Room ${r.roomno}`;
+    const warning = warningText(r.warning);
+    return `${who}: ${where}${warning ? ` - ${warning}` : ''}`;
+  }
+
   async function runSubmit() {
+    const box = document.getElementById('alert');
+    box.style.display = 'none';
+    box.replaceChildren();
+
     await Promise.all([...rowLookups.values()].map((lookupNowIfStale) => lookupNowIfStale()));
 
     const checkin_date = document.getElementById('checkin_date').value;
@@ -277,15 +294,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
       const data = await response.json();
       if (response.ok) {
-        const box = document.getElementById('alert');
-        box.replaceChildren();
         const head = document.createElement('strong');
         head.textContent = data.message || 'Rooms booked';
         box.appendChild(head);
         const ul = document.createElement('ul');
-        (data.data || []).forEach((r) => {
+        (Array.isArray(data.data) ? data.data : []).filter(Boolean).forEach((r) => {
           const li = document.createElement('li');
-          li.textContent = `${r.name} (${r.cardno}): ${r.roomno === 'NA' ? 'waitlisted' : 'Room ' + r.roomno}${r.warning ? ' - ' + r.warning.message : ''}`;
+          li.textContent = resultLine(r);
           ul.appendChild(li);
         });
         box.appendChild(ul);
