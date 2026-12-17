@@ -627,8 +627,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function isPR(p) {
+    return String(p?.res_status || '').trim().toUpperCase() === 'PR';
+  }
+
   function renderParticipantTable(participants) {
     if (!participants || participants.length === 0) {
+      participantCountBadge.innerText = '0 participant(s) (PR: 0 | Non-PR: 0)';
       participantTableBody.innerHTML = `
         <tr>
           <td colspan="9" class="loading-state">No participants found in this category.</td>
@@ -647,6 +652,12 @@ document.addEventListener('DOMContentLoaded', () => {
         (p.center || '').toLowerCase().includes(keyword)
       );
     });
+
+    const prCount = filtered.filter(isPR).length;
+    const nonPrCount = filtered.length - prCount;
+    participantCountBadge.innerText = keyword
+      ? `${filtered.length} of ${participants.length} participant(s) (PR: ${prCount} | Non-PR: ${nonPrCount})`
+      : `${filtered.length} participant(s) (PR: ${prCount} | Non-PR: ${nonPrCount})`;
 
     if (filtered.length === 0) {
       participantTableBody.innerHTML = `

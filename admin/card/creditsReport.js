@@ -98,16 +98,19 @@ document.addEventListener('DOMContentLoaded', async () => {
           let total = 0;
           data.forEach(tx => {
             const isCredit = tx.transaction_type === 'CREDITED';
-            const amt = isCredit ? tx.credited_amount : -1 * tx.discount_used;
+            const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const creditAmt = Number(tx.credited_amount || 0);
+            const usedCredits = Number(tx.credits_used ?? tx.discount_used ?? 0);
+            const amt = isCredit ? creditAmt : -usedCredits;
             total += amt;
 
             rowsHtml += `
               <tr>
-                <td>${tx.bookingid}</td>
-                <td>${tx.razorpay_order_id}</td>
+                <td>${escHtml(tx.bookingid)}</td>
+                <td>${escHtml(tx.razorpay_order_id || '-')}</td>
                 <td>${amt}</td>
                 <td>${new Date(tx.date).toLocaleString()}</td>
-                <td>${tx.transaction_type}</td>
+                <td>${escHtml(tx.transaction_type)}</td>
               </tr>
             `;
           });
