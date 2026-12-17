@@ -131,7 +131,23 @@ function unblockNow(beds) {
   });
 }
 
+function findBlock(id) {
+  for (const room of allRooms) {
+    const block = room.blocks.find((b) => String(b.id) === String(id));
+    if (block) return { room, block };
+  }
+  return null;
+}
+
+function blockLabel(b) {
+  if (!b.end_date) return 'Permanent';
+  if (b.end_date === b.start_date) return formatDate(b.start_date);
+  return `${formatDate(b.start_date)} → ${formatDate(b.end_date)}`;
+}
+
 function cancelOneBlock(id) {
+  const found = findBlock(id);
+  if (found && found.block.end_date && !confirm(`Remove block on bed ${found.room.roomno}, ${blockLabel(found.block)}?`)) return;
   return quickAction(async () => {
     const { ok, data } = await api(`/room_block/${encodeURIComponent(id)}?allBeds=false`, 'DELETE');
     if (!ok) { alert(`Error: ${data.message}`); return; }
@@ -207,26 +223,47 @@ async function submitUpdateRoom() {
 
   try {
     const base = getBaseRoomNo(currentUpdateRoomNo);
-    const beds = bedsOfRoom(base).map((r) => r.roomno);
-    let result;
-    for (const bed of beds.length ? beds : [currentUpdateRoomNo]) {
-      result = await api(`/update_room/${encodeURIComponent(bed)}`, 'PUT', { roomtype, gender });
-      if (!result.ok) break;
+    const listed = bedsOfRoom(base).map((r) => r.roomno);
+    const beds = listed.length ? listed : [currentUpdateRoomNo];
+    const saved = [];
+    let failedBed = null;
+    let failMessage = '';
+    let lastMessage = '';
+    for (const bed of beds) {
+      try {
+        const result = await api(`/update_room/${encodeURIComponent(bed)}`, 'PUT', { roomtype, gender });
+        if (!result.ok) {
+          failedBed = bed;
+          failMessage = result.data?.message || 'Unknown error';
+          break;
+        }
+        lastMessage = result.data?.message || '';
+        saved.push(bed);
+      } catch (e) {
+        console.error(e);
+        failedBed = bed;
+        failMessage = 'Network error';
+        break;
+      }
     }
-    if (result.ok) {
-      bedsOfRoom(base).forEach((room) => {
+    allRooms.forEach((room) => {
+      if (saved.includes(room.roomno)) {
         room.roomtype = roomtype;
         room.gender = gender;
-      });
+      }
+    });
+    if (!failedBed) {
       closeUpdateRoomModal();
       renderTable();
-      alert(result.data.message);
+      alert(lastMessage || 'Room updated');
+    } else if (saved.length === 0) {
+      alert(`Error on bed ${failedBed}: ${failMessage}`);
     } else {
-      alert(`Error: ${result.data.message}`);
+      closeUpdateRoomModal();
+      renderTable();
+      const notSaved = beds.filter((bed) => !saved.includes(bed));
+      alert(`Bed ${failedBed} failed: ${failMessage}\nSaved: ${saved.join(', ')}\nNot saved: ${notSaved.join(', ')}`);
     }
-  } catch (e) {
-    console.error(e);
-    alert('An error occurred. Please try again.');
   } finally {
     if (confirmBtn) confirmBtn.disabled = false;
   }
@@ -487,6 +524,8 @@ function renderTable() {
     const safeBaseRoomNo = escapeHtml(baseRoomNo);
     const safeRoomType = escapeHtml(group.roomtype);
     const safeGender = escapeHtml(group.gender);
+    const shownTypes = escapeHtml([...new Set(beds.map((b) => b.roomtype))].join(' / '));
+    const shownGenders = escapeHtml([...new Set(beds.map((b) => b.gender))].join(' / '));
     const allBlocked = blockedBeds.length === beds.length;
     const roomActionHtml = quickLinks(
       allBlocked ? beds : beds.filter((bed) => !isBlockedNow(bed)),
@@ -511,8 +550,8 @@ function renderTable() {
         Room ${safeBaseRoomNo}
         <a href="#" data-action="edit-room" data-room="${safeBaseRoomNo}" data-type="${safeRoomType}" data-gender="${safeGender}" style="margin-left: 8px; font-size: 0.85em; text-decoration: none;" title="Update Room Details">✎</a>
       </td>
-      <td>${safeRoomType}</td>
-      <td>${safeGender}</td>
+      <td>${shownTypes}</td>
+      <td>${shownGenders}</td>
       <td>${statusText}</td>
       <td>${roomActionHtml}</td>
     `;
@@ -579,15 +618,6 @@ function onTableClick(e) {
     childRows.forEach((row) => (row.style.display = 'table-row'));
   }
 }
-
-document.addEventListener('click', (e) => {
-  const a = e.target.closest && e.target.closest('[data-nav]');
-  if (!a) return;
-  e.preventDefault();
-  if (a.dataset.nav === 'back') history.back();
-  else if (a.dataset.nav === 'home') goToHome();
-  else if (a.dataset.nav === 'logout') logout();
-});
 
 document.addEventListener('DOMContentLoaded', async function () {
   document.getElementById('reportTableBody').addEventListener('click', onTableClick);
