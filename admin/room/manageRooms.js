@@ -264,6 +264,9 @@ async function submitUpdateRoom() {
       const notSaved = beds.filter((bed) => !saved.includes(bed));
       alert(`Bed ${failedBed} failed: ${failMessage}\nSaved: ${saved.join(', ')}\nNot saved: ${notSaved.join(', ')}`);
     }
+  } catch (e) {
+    console.error(e);
+    alert('An error occurred. Please try again.');
   } finally {
     if (confirmBtn) confirmBtn.disabled = false;
   }
@@ -497,8 +500,8 @@ function renderTable() {
   });
 
   const filteredGroups = Object.values(groups).map((group) => {
-    if (typeVal !== 'all' && group.roomtype !== typeVal) return null;
-    if (genderVal !== 'all' && group.gender !== genderVal) return null;
+    if (typeVal !== 'all' && !group.beds.some((b) => b.roomtype === typeVal)) return null;
+    if (genderVal !== 'all' && !group.beds.some((b) => b.gender === genderVal)) return null;
 
     const shownBeds = group.beds.filter((bed) => {
       if (filterVal === 'available') return !isBlockedNow(bed);
