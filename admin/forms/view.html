@@ -1850,10 +1850,19 @@
       }
 
       function disablePastDateRows() {
+        const pkg = window.currentPackageInfo;
+        const startYear = pkg?.start_date?.substring(0, 4);
+        const endYear = pkg?.end_date?.substring(0, 4);
         document.querySelectorAll('.grid-table tbody tr').forEach(tr => {
           const rowLabel = tr.querySelector('td')?.textContent?.trim();
           if (!rowLabel) return;
-          const normalized = normalizeDateLabel(rowLabel);
+          let normalized = normalizeDateLabel(rowLabel);
+          if (normalized && pkg?.start_date && endYear > startYear && normalized < pkg.start_date) {
+            const nextYearIso = normalizeDateLabelToIso(rowLabel, endYear);
+            if (nextYearIso && nextYearIso >= pkg.start_date && nextYearIso <= pkg.end_date) {
+              normalized = nextYearIso;
+            }
+          }
           if (normalized && isDatePastCutoff(normalized, 20)) {
             tr.style.opacity = '0.5';
             tr.style.pointerEvents = 'none';
@@ -1891,11 +1900,18 @@
 
       function applyPackageDateFilter(startDate, endDate) {
         if (!startDate || !endDate) return;
-        const year = startDate.substring(0, 4);
+        const startYear = startDate.substring(0, 4);
+        const endYear = endDate.substring(0, 4);
         const rows = document.querySelectorAll('table.grid-table tbody tr');
         rows.forEach(tr => {
           const label = tr.getAttribute('data-row-label') || tr.querySelector('td:first-child')?.innerText?.trim();
-          const isoDate = normalizeDateLabelToIso(label, year);
+          let isoDate = normalizeDateLabelToIso(label, startYear);
+          if (isoDate && isoDate < startDate && endYear > startYear) {
+            const nextYearIso = normalizeDateLabelToIso(label, endYear);
+            if (nextYearIso && nextYearIso >= startDate && nextYearIso <= endDate) {
+              isoDate = nextYearIso;
+            }
+          }
           if (isoDate) {
             if (isoDate >= startDate && isoDate <= endDate) {
               tr.style.display = '';
