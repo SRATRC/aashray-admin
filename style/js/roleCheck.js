@@ -190,3 +190,12 @@ function isAdhyayanReadOnly() {
     return false;
   }
 }
+
+document.addEventListener('click', (e) => {
+  const link = e.target.closest && e.target.closest('[data-nav]');
+  if (!link) return;
+  e.preventDefault();
+  if (link.dataset.nav === 'back') history.back();
+  else if (link.dataset.nav === 'home') goToHome();
+  else if (link.dataset.nav === 'logout') logout();
+});
