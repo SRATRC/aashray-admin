@@ -1856,8 +1856,11 @@
         document.querySelectorAll('.grid-table tbody tr').forEach(tr => {
           const rowLabel = tr.querySelector('td')?.textContent?.trim();
           if (!rowLabel) return;
-          let normalized = normalizeDateLabel(rowLabel);
-          if (normalized && pkg?.start_date && endYear > startYear && normalized < pkg.start_date) {
+          const hasExplicitYear = /\b\d{4}\b/.test(rowLabel);
+          let normalized = (hasExplicitYear || !startYear)
+            ? normalizeDateLabel(rowLabel)
+            : normalizeDateLabelToIso(rowLabel, startYear);
+          if (normalized && !hasExplicitYear && pkg?.start_date && endYear > startYear && normalized < pkg.start_date) {
             const nextYearIso = normalizeDateLabelToIso(rowLabel, endYear);
             if (nextYearIso && nextYearIso >= pkg.start_date && nextYearIso <= pkg.end_date) {
               normalized = nextYearIso;
