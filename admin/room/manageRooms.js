@@ -71,7 +71,7 @@ function addBlocksLocally(created) {
 function removeBlocksInForceLocally(beds) {
   const chosen = new Set(beds);
   allRooms.forEach((room) => {
-    if (chosen.has(room.roomno)) room.blocks = room.blocks.filter((b) => !(b.isCurrent || !b.end_date));
+    if (chosen.has(room.roomno)) room.blocks = room.blocks.filter((b) => !b.isCurrent);
   });
 }
 
@@ -123,6 +123,8 @@ function blockFromToday(beds) {
 }
 
 function unblockNow(beds) {
+  const hasDated = allRooms.some((r) => beds.includes(r.roomno) && r.blocks.some((b) => b.isCurrent && b.end_date));
+  if (hasDated && !confirm(`Remove the dated block(s) on ${beds.join(', ')}?`)) return;
   return quickAction(async () => {
     const { ok, data } = await api('/room_block/bulk_cancel', 'POST', { roomnos: beds, includePermanent: true });
     if (!ok) { alert(`Error: ${data.message}`); return; }
@@ -448,7 +450,9 @@ function filterTable() {
   document.querySelectorAll('.parent-row').forEach((parentRow) => {
     const baseRoomNo = parentRow.dataset.room;
     const childRows = document.querySelectorAll(`.child-row[data-room="${CSS.escape(baseRoomNo)}"]`);
-    const matches = baseRoomNo.toLowerCase().includes(query) || parentRow.textContent.toLowerCase().includes(query);
+    const matches = [parentRow, ...childRows].some((row) =>
+      row.textContent.toLowerCase().includes(query)
+    );
     const showBeds = matches && parentRow.classList.contains('expanded');
 
     parentRow.style.display = matches ? 'table-row' : 'none';
