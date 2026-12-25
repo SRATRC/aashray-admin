@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const line = (tag, text) => row.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
     const status = guest.status === 'checkedin' ? 'is checked in to' : 'is in';
     line('strong', `${guest.name} ${status} ${roomno}`);
-    line('div', `${formatDate(guest.checkin)} – ${formatDate(guest.checkout)}`).style.marginBottom = '12px';
+    line('div', `${formatDate(guest.checkin)} to ${formatDate(guest.checkout)}`).style.marginBottom = '12px';
 
     const free = guest.status === 'checkedout'
       ? []
