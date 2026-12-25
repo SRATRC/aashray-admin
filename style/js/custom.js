@@ -46,12 +46,10 @@ $(window).resize(function() {
 });
 
 
-// YYYY-MM-DD for <input type="date">. To show a date, use formatDate.js.
+// YYYY-MM-DD in Indian time, for <input type="date">. To show a date, use formatDate.js.
 function toInputDate(date) {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const IST = 5.5 * 60 * 60 * 1000;
+  return new Date(date.getTime() + IST).toISOString().slice(0, 10);
 }
 
 function equalHeight(group) {
