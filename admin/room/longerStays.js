@@ -77,11 +77,12 @@ field('cancelEdit').addEventListener('click', () => fillForm(null));
 
 field('stayForm').addEventListener('submit', (event) => {
   event.preventDefault();
+  const always = field('is_permanent').checked;
   const body = {
     mobno: field('mobno').value.trim(),
-    is_permanent: field('is_permanent').checked,
-    valid_from: field('valid_from').value,
-    valid_to: field('valid_to').value,
+    is_permanent: always,
+    valid_from: always ? null : field('valid_from').value,
+    valid_to: always ? null : field('valid_to').value,
     reason: field('reason').value
   };
   run(() => (editingId ? callApi(`/${editingId}`, 'PUT', body) : callApi('', 'POST', body)));

@@ -23,7 +23,8 @@ const isOverLimit = (booking) =>
   booking.status === 'waiting' && booking.hold_reason === 'ROLLING_WINDOW_LIMIT';
 
 const longerStayLink = (booking) =>
-  `<a href='#' onclick="openLongerStayModal('${booking.bookingid}')">Approve / Reject</a>`;
+  `<a href='#' onclick="openLongerStayModal('${booking.bookingid}')">Approve / Reject</a>
+   <div>${escapeHtml(booking.hold_reason_meta?.userReason)}</div>`;
 
 function getAction(booking) {
   if (isOverLimit(booking)) return longerStayLink(booking);
@@ -115,9 +116,6 @@ async function fetchUrl(url) {
     });
 
     const data = await response.json();
-    roomreports = data.data || [];
-    setupDownloadButton();
-
     if (response.ok) {
       await fetchReport();
       showSuccessMessage(data.message);
@@ -163,9 +161,8 @@ function formatStatusWithHoldReason(booking) {
   const label = entry
     ? entry.short
     : (booking.hold_reason ? (typeof window.escapeHtml === 'function' ? window.escapeHtml(booking.hold_reason) : booking.hold_reason) : null);
-  const reason = isOverLimit(booking) ? booking.hold_reason_meta?.userReason : '';
   return label
-    ? `waiting <span style="font-size: 0.85em; color: #b45309; display: block; font-weight: 500;">(${label})</span>${escapeHtml(reason)}`
+    ? `waiting <span style="font-size: 0.85em; color: #b45309; display: block; font-weight: 500;">(${label})</span>`
     : 'waiting';
 }
 
@@ -507,6 +504,10 @@ let longerStayId = null;
 
 function openLongerStayModal(bookingid) {
   const booking = roomreports.find((b) => b.bookingid === bookingid);
+  if (!booking) {
+    alert('Booking not found.');
+    return;
+  }
   const meta = booking.hold_reason_meta || {};
   longerStayId = bookingid;
   document.getElementById('longerStayName').textContent = booking.CardDb.issuedto;
