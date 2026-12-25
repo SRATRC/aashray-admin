@@ -4,6 +4,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   const urlParams = new URLSearchParams(window.location.search);
   const bookingId = urlParams.get('bookingid') || "";
   document.getElementById('bookingId').value = bookingId;
+  // The rooms below are loaded for this booking only, so the ID must not change.
+  document.getElementById('bookingId').readOnly = true;
 
   resetAlert();
 
@@ -108,7 +110,9 @@ document.addEventListener('DOMContentLoaded', async function () {
       clashBox.replaceChildren(...rows);
       submit.disabled = clashBox.querySelectorAll('select').length < rows.length;
     } catch (error) {
-      if (roomSelector.value === roomno) showErrorMessage(error.message);
+      if (roomSelector.value !== roomno) return;
+      clashBox.textContent = `Could not load rooms for the guest in ${roomno}. Reload the page to try again.`;
+      showErrorMessage(error.message);
     }
   }
 
