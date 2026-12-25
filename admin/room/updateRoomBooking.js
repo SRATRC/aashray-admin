@@ -7,45 +7,25 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   resetAlert();
 
+  const roomSelector = document.getElementById('roomNumber');
+  const clashBox = document.getElementById('clash');
+  let rooms = [];
+
   try {
-    const response = await fetch(
-      `${CONFIG.basePath}/stay/available_rooms/${bookingId}`,
-      {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${sessionStorage.getItem('token')}`
-        }
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      showErrorMessage(data.message);
-      return;
-    }
-
-    const rooms = data.data;
+    rooms = await fetchRooms(bookingId);
     if (rooms.length === 0) {
       showErrorMessage("No available rooms found matching the selected booking.");
       return;
     }
-
-    const roomSelector = document.getElementById('roomNumber');
-    roomSelector.innerHTML = '';
-
-    rooms.forEach((room) => {
-      const option = document.createElement('option');
-      option.value = room.roomno;
-      option.textContent = room.roomno;
-      roomSelector.appendChild(option);
-    });
-
+    addRoomOptions(roomSelector, 'Free', rooms.filter((room) => !isTaken(room)));
+    addRoomOptions(roomSelector, 'Taken', rooms.filter(isTaken));
   } catch (error) {
     console.error('Error fetching rooms:', error);
-    showErrorMessage("An error occurred while fetching available rooms.");
+    showErrorMessage(error.message || "An error occurred while fetching available rooms.");
   }
+
+  roomSelector.addEventListener('change', showClash);
+  showClash();
 
   updateBookingForm.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -64,7 +44,11 @@ document.addEventListener('DOMContentLoaded', async function () {
           },
           body: JSON.stringify({
             bookingid: bookingId,
-            roomno: roomNumber
+            roomno: roomNumber,
+            moves: [...clashBox.querySelectorAll('select')].map((select) => ({
+              bookingid: select.dataset.bookingid,
+              roomno: select.value
+            }))
           })
         }
       );
@@ -82,6 +66,81 @@ document.addEventListener('DOMContentLoaded', async function () {
       showErrorMessage("An error occurred while updating the booking.");
     }
   });
+
+  async function fetchRooms(id) {
+    const response = await fetch(`${CONFIG.basePath}/stay/available_rooms/${id}`, {
+      headers: { Authorization: `Bearer ${sessionStorage.getItem('token')}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message);
+    return data.data;
+  }
+
+  function isTaken(room) {
+    return room.takenBy?.length > 0;
+  }
+
+  function addRoomOptions(select, label, list) {
+    if (list.length === 0) return;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    list.forEach((room) => {
+      const names = (room.takenBy || []).map((guest) => guest.name).join(', ');
+      group.appendChild(new Option(names ? `${room.roomno} - ${names}` : room.roomno, room.roomno));
+    });
+    select.appendChild(group);
+  }
+
+  // A taken room can still be given: each guest in it gets a new room in the same step.
+  async function showClash() {
+    const roomno = roomSelector.value;
+    const room = rooms.find((r) => r.roomno === roomno);
+    const submit = updateBookingForm.querySelector('button[type="submit"]');
+    clashBox.replaceChildren();
+    clashBox.style.display = room && isTaken(room) ? 'block' : 'none';
+    submit.disabled = false;
+    if (!room || !isTaken(room)) return;
+
+    submit.disabled = true;
+    try {
+      const rows = await Promise.all(room.takenBy.map((guest) => clashRow(guest, roomno)));
+      if (roomSelector.value !== roomno) return;
+      clashBox.replaceChildren(...rows);
+      submit.disabled = clashBox.querySelectorAll('select').length < rows.length;
+    } catch (error) {
+      if (roomSelector.value === roomno) showErrorMessage(error.message);
+    }
+  }
+
+  async function clashRow(guest, roomno) {
+    const row = document.createElement('div');
+    row.className = 'form-group';
+    const label = document.createElement('label');
+    const verb = guest.status === 'checkedin' ? 'is checked in to' : 'has';
+    const stay = `${guest.name} ${verb} ${roomno}, ${formatDate(guest.checkin)} to ${formatDate(guest.checkout)}`;
+    row.appendChild(label);
+
+    const free = guest.status === 'checkedout'
+      ? []
+      : (await fetchRooms(guest.bookingid)).filter(
+          (room) =>
+            room.roomno !== roomno && (room.takenBy || []).every((b) => b.bookingid === bookingId)
+        );
+    if (free.length === 0) {
+      label.textContent = `${stay}, and cannot be moved.`;
+      return row;
+    }
+    label.textContent = `${stay}. Move to:`;
+
+    const select = document.createElement('select');
+    select.className = 'form-control';
+    select.required = true;
+    select.dataset.bookingid = guest.bookingid;
+    select.appendChild(new Option('-- Select --', ''));
+    free.forEach((room) => select.appendChild(new Option(room.roomno, room.roomno)));
+    label.appendChild(select);
+    return row;
+  }
 
   function showSuccessMessage(message) {
     if (confirm(`${message}\n\nClick OK to go back to Room Reports.`)) {
