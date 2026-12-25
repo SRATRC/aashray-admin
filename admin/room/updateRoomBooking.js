@@ -119,10 +119,10 @@ document.addEventListener('DOMContentLoaded', async function () {
   async function clashRow(guest, roomno) {
     const row = document.createElement('div');
     row.className = 'form-group';
-    const label = document.createElement('label');
-    const verb = guest.status === 'checkedin' ? 'is checked in to' : 'has';
-    const stay = `${guest.name} ${verb} ${roomno}, ${formatDate(guest.checkin)} to ${formatDate(guest.checkout)}`;
-    row.appendChild(label);
+    const line = (tag, text) => row.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
+    const status = guest.status === 'checkedin' ? 'is checked in to' : 'is in';
+    line('strong', `${guest.name} ${status} ${roomno}`);
+    line('div', `${formatDate(guest.checkin)} – ${formatDate(guest.checkout)}`).style.marginBottom = '12px';
 
     const free = guest.status === 'checkedout'
       ? []
@@ -131,10 +131,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             room.roomno !== roomno && (room.takenBy || []).every((b) => b.bookingid === bookingId)
         );
     if (free.length === 0) {
-      label.textContent = `${stay}, and cannot be moved.`;
+      line('div', 'Cannot be moved');
       return row;
     }
-    label.textContent = `${stay}. Move to:`;
+    const label = line('label', 'Move to');
 
     const select = document.createElement('select');
     select.className = 'form-control';
