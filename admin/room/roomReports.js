@@ -150,7 +150,7 @@ async function flat_checkout(bookingid) {
 const HOLD_REASON_LABELS = {
   RC_BLOCKED: { short: 'RC Blocked', long: 'Research Centre Blocked (Manual Block)' },
   ROOM_UNAVAILABLE: { short: 'No Room Available', long: 'No Room Available' },
-  ROLLING_WINDOW_LIMIT: { short: 'Over 9 nights', long: 'Over 9 nights' },
+  ROLLING_WINDOW_LIMIT: { short: 'Over 9 nights in 30 days', long: 'Over 9 nights in 30 days' },
   UTSAV_BOUNDARY: { short: 'Event Boundary Date', long: 'Event Boundary Date' },
   MANUAL: { short: 'Manual Waitlist', long: 'Manual Waitlist' }
 };
@@ -237,7 +237,7 @@ async function fetchReport() {
     end_date: endDate
   });
 
-  // "Over 9 nights" is a kind of waiting, so ask for waiting and keep only those rows.
+  // "Over 9 nights in 30 days" is a kind of waiting, so ask for waiting and keep only those rows.
   const onlyOverLimit = checkedValues.includes('over limit') && !checkedValues.includes('waiting');
   checkedValues
     .map((x) => (x === 'over limit' ? 'waiting' : x))
