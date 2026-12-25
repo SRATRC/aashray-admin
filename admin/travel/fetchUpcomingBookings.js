@@ -221,6 +221,11 @@ document.addEventListener('DOMContentLoaded', async function () {
       if (bookingsRes.ok) {
         travelReport = data.data || [];
         console.log("First booking:", travelReport[0]);
+        travelReport.forEach((b) => {
+          b.adhyayan_label = b.adhyayan
+            ? `${b.adhyayan.name} (${formatDate(b.adhyayan.start_date)} to ${formatDate(b.adhyayan.end_date)})`
+            : '-';
+        });
 
         setupDownloadButton();
 
@@ -351,6 +356,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 <td>
   ${esc(formatDateTime(arrival_time))}
+</td>
+
+<td>
+  ${esc(b.adhyayan_label)}
 </td>
 
 <td>
