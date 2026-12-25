@@ -19,15 +19,13 @@ document.addEventListener('DOMContentLoaded', async function () {
       showErrorMessage("No available rooms found matching the selected booking.");
       return;
     }
-    addRoomOptions(roomSelector, 'Free', rooms.filter((room) => !isTaken(room)));
-    addRoomOptions(roomSelector, 'Taken', rooms.filter(isTaken));
+    showRooms();
   } catch (error) {
     console.error('Error fetching rooms:', error);
     showErrorMessage(error.message || "An error occurred while fetching available rooms.");
   }
 
   roomSelector.addEventListener('change', showClash);
-  showClash();
 
   updateBookingForm.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -61,6 +59,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         showSuccessMessage(data.message);
       } else {
         showErrorMessage(data.message);
+        // Someone else may have changed these rooms: show who is in them now.
+        if (response.status === 409) {
+          rooms = await fetchRooms(bookingId);
+          showRooms(roomNumber);
+        }
       }
 
     } catch (error) {
@@ -68,6 +71,14 @@ document.addEventListener('DOMContentLoaded', async function () {
       showErrorMessage("An error occurred while updating the booking.");
     }
   });
+
+  function showRooms(chosen) {
+    roomSelector.replaceChildren();
+    addRoomOptions(roomSelector, 'Free', rooms.filter((room) => !isTaken(room)));
+    addRoomOptions(roomSelector, 'Taken', rooms.filter(isTaken));
+    if (rooms.some((room) => room.roomno === chosen)) roomSelector.value = chosen;
+    showClash();
+  }
 
   async function fetchRooms(id) {
     const response = await fetch(`${CONFIG.basePath}/stay/available_rooms/${id}`, {
