@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
       utsavs.forEach((item) => {
         const option = document.createElement('option');
         option.value = item.id;
-        option.textContent = item.start_date ? `${item.name} (${item.start_date})` : item.name;
+        option.textContent = item.start_date ? `${item.name} (${formatDate(item.start_date, item.start_date)})` : item.name;
         if (initialUtsavId && String(item.id) === String(initialUtsavId)) {
           option.selected = true;
         }
@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
       currentEventTotals = meta.event_totals || {};
 
       if (meta.utsav_name) {
-        let metaText = `Event: ${meta.utsav_name} | Start Date: ${meta.utsav_start_date || 'N/A'} | 1-Yr History Window: ${meta.one_year_ago_date} to ${meta.utsav_start_date}`;
+        let metaText = `Event: ${meta.utsav_name} | Start Date: ${formatDate(meta.utsav_start_date, 'N/A')} | 1-Yr History Window: ${formatDate(meta.one_year_ago_date)} to ${formatDate(meta.utsav_start_date)}`;
         if (currentEventTotals.total_pgs_in_year !== undefined && currentEventTotals.total_non_pgs_in_year !== undefined && currentEventTotals.total_past_utsavs_all_time !== undefined) {
           metaText += ` | Events in 1-Yr: ${Number(currentEventTotals.total_pgs_in_year)} PGS, ${Number(currentEventTotals.total_non_pgs_in_year)} Adhyayans | Past Utsavs (All-Time): ${Number(currentEventTotals.total_past_utsavs_all_time)}`;
         }

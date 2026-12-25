@@ -116,17 +116,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // Format date display (e.g., 30 Oct 2026)
-  function formatDateDisplay(dateStr) {
-    if (!dateStr) return '';
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return escapeHtml(dateStr);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const d = String(date.getDate()).padStart(2, '0');
-    const m = months[date.getMonth()];
-    const y = date.getFullYear();
-    return `${d} ${m} ${y}`;
-  }
 
   // File download helper from blob
   async function downloadExcelBlob(url, fallbackFilename) {
@@ -372,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
     filtered = sortSummaryData(filtered);
 
     summaryTableBody.innerHTML = filtered.map((item, idx) => {
-      const datesDisplay = `${formatDateDisplay(item.start_date)} - ${formatDateDisplay(item.end_date)}`;
+      const datesDisplay = `${formatDate(item.start_date)} - ${formatDate(item.end_date)}`;
       const modeData = currentMode === 'regular'
         ? (item.regular || item)
         : (item[currentMode] || null);
@@ -607,7 +596,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const shibir = result.data?.shibir || {};
-      const datesDisplay = `${formatDateDisplay(shibir.start_date)} - ${formatDateDisplay(shibir.end_date)}`;
+      const datesDisplay = `${formatDate(shibir.start_date)} - ${formatDate(shibir.end_date)}`;
       const modeLabel = currentMode === 'mv' ? 'Morning Vanchan' : currentMode === 'combined' ? 'Combined View' : 'Regular Lectures';
       modalSubtitle.textContent = `${shibir.name || 'Adhyayan'} • ${shibir.speaker || ''} • ${datesDisplay} (${shibir.total_regular_sessions || 0} Regular, ${shibir.total_mv_sessions || 0} MV) • [${modeLabel}]`;
 
@@ -789,7 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       sessionManageTableBody.innerHTML = sessions.map((s) => {
-        const dateStr = formatDateDisplay(s.date);
+        const dateStr = formatDate(s.date);
         const timeStr = s.start_time ? s.start_time.substring(0, 5) : '';
         const actionHtml = (s.can_remove && !isReadOnly)
           ? `<button type="button" class="btn-remove-session" data-shibir-id="${escapeHtml(shibirId)}" data-session-number="${escapeHtml(s.session_number)}">&#128465; Remove</button>`
@@ -1009,7 +998,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     allAbsenteesTableBody.innerHTML = filtered.map((a, idx) => {
-      const datesDisplay = `${formatDateDisplay(a.start_date)} - ${formatDateDisplay(a.end_date)}`;
+      const datesDisplay = `${formatDate(a.start_date)} - ${formatDate(a.end_date)}`;
       const waUrl = formatWhatsAppUrl(a.mobno);
       const waHtml = waUrl
         ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa" title="Open WhatsApp chat">

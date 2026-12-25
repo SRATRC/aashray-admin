@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reportTitle = document.getElementById('reportTitle');
   const eventNote = ignore_events ? ' <span style="font-size:0.75em; color:#c0392b; font-weight:600;">(excl. events)</span>' : '';
-  reportTitle.innerHTML = `<b><u>Food Report ${escapeHtml(formatDate(start_date))} - ${escapeHtml(formatDate(end_date))}</u></b>${eventNote}`;
+  reportTitle.innerHTML = `<b><u>Food Report ${escapeHtml(formatDate(start_date, start_date))} - ${escapeHtml(formatDate(end_date, end_date))}</u></b>${eventNote}`;
 
   resetAlert();
 
@@ -423,10 +423,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 });
 
-function formatDate(input) {
-  const date = new Date(input);
-  return isNaN(date) ? input : date.toLocaleDateString('en-GB');
-}
 
 function downloadCSV() {
   if (!_reportData.length) return;

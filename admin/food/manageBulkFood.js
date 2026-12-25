@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }, 100);
 
   const form = document.getElementById('bulkFoodBookingForm');
-  const today = formatDate(new Date());
+  const today = toInputDate(new Date());
   document.getElementById('date').value = today;
 
   form.addEventListener('submit', async (event) => {

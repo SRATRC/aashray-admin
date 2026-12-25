@@ -169,14 +169,3 @@ function renderUtsavWarning(utsavs) {
   el.innerHTML =
     `<b>Note:</b> Meal count for ${parts.join(' | ')}`;
 }
-
-function formatDateDisplay(input) {
-  const d = new Date(input);
-  if (isNaN(d)) return input;
-
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-
-  return `${day}-${month}-${year}`;
-}

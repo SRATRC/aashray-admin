@@ -53,8 +53,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     <td>${item.center || '-'}</td>
     <td>${item.res_status || '-'}</td>
     <td>${item.status || '-'}</td>
-    <td>${formatDateTime(item.createdAt) || '-'}</td>
-    <td>${formatDateTime(item.updatedAt) || '-'}</td>
+    <td>${formatDateTime(item.createdAt, '-')}</td>
+    <td>${formatDateTime(item.updatedAt, '-')}</td>
     <td>${item.transaction_status || '-'}</td>
     <td>${item.comments || '-'}</td>
     <td>${item.bookedby || '-'}</td>
@@ -142,8 +142,8 @@ const setupDownloadButton = () => {
     getData: () => {
       return adhyayanbookings.map(item => ({
         ...item,
-        createdAt: formatDateTime(item.createdAt),
-        updatedAt: formatDateTime(item.updatedAt)
+        createdAt: formatDateTime(item.createdAt, '-'),
+        updatedAt: formatDateTime(item.updatedAt, '-')
       }));
     },
     fileName: 'adhyayanbookings.xlsx',
@@ -189,27 +189,5 @@ async function createAttendance(bookingid, buttonEl) {
   } catch (error) {
     console.error(error);
     alert("Something went wrong");
-  }
-}
-
-
-function formatDateTime(dateInput) {
-  if (!dateInput) return '-';
-
-  try {
-    const dateObj = new Date(dateInput);
-
-    return dateObj.toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).replace(',', ''); // Optional: remove comma between date & time
-  } catch (err) {
-    console.error('Invalid date format:', dateInput);
-    return '-';
   }
 }

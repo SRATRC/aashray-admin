@@ -32,8 +32,8 @@ function displayPRResidents(prResidents) {
         <td>${resident.cardno}</td>
         <td>${resident.issuedto}</td>
         <td>${resident.mobno}</td>
-        <td>${formatDateTime(resident.last_checkin)}</td>
-        <td>${formatDateTime(resident.last_checkout)}</td>
+        <td>${formatDateTime(resident.last_checkin, '-')}</td>
+        <td>${formatDateTime(resident.last_checkout, '-')}</td>
         <td><button class="view-history-btn" data-cardno="${resident.cardno}">View History</button></td>
       `;
       prResidentsContainer.appendChild(row);
@@ -55,17 +55,6 @@ function displayPRResidents(prResidents) {
   }
 }
 
-function formatDateTime(dateInput) {
-  if (!dateInput) return '-';
-  const dateObj = new Date(dateInput);
-  if (isNaN(dateObj)) return '-';
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
 
 async function fetchGateHistory(cardno) {
   try {
@@ -100,7 +89,7 @@ function showGateHistoryModal(history, cardno) {
       const row = document.createElement('tr');
       row.innerHTML = `
         <td>${record.status}</td>
-        <td>${formatDateTime(record.createdAt)}</td>
+        <td>${formatDateTime(record.createdAt, '-')}</td>
         <td>${record.updatedBy || '-'}</td>
       `;
       tbody.appendChild(row);

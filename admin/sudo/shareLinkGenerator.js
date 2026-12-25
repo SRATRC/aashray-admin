@@ -195,7 +195,7 @@ async function handleFormSubmit(e) {
     resultBox.style.display = 'block';
     document.getElementById('resultShortUrl').value = data.shortUrl;
     document.getElementById('resultFullUrl').value = data.fullTargetUrl;
-    document.getElementById('resultExpiresAt').textContent = new Date(data.expiresAt).toLocaleString();
+    document.getElementById('resultExpiresAt').textContent = formatDateTime(data.expiresAt);
     document.getElementById('btnTestShortlink').href = data.shortUrl;
 
     // Refresh recent links table
@@ -272,8 +272,8 @@ async function loadTemporaryLinks() {
         statusBadge = '<span class="badge-status badge-active">Active</span>';
       }
 
-      const createdDate = link.createdAt ? new Date(link.createdAt).toLocaleDateString() : '-';
-      const expiresDate = link.expiresAt ? new Date(link.expiresAt).toLocaleDateString() : '-';
+      const createdDate = formatDate(link.createdAt, '-');
+      const expiresDate = formatDate(link.expiresAt, '-');
 
       tr.innerHTML = `
         <td>

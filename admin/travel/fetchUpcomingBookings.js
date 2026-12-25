@@ -262,7 +262,7 @@ document.addEventListener('DOMContentLoaded', async function () {
           }
           b.travellingFrom = travellingFrom;
           b.breakfast_booked = b.breakfast_booked == 1 ? 'Yes' : 'No';
-          b.bookingDate = formatDate(b.createdAt ? b.createdAt.split('T')[0] : '');
+          b.bookingDate = formatDate(b.createdAt);
 
           const rowStyle = travellingFrom === "Research Centre to Mumbai" ? 'background-color: #ffff99;' : "";
 
@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 </td>
 
 <td>
-  ${esc(formatDateTime(arrival_time))}
+  ${esc(formatArrivalTime(arrival_time))}
 </td>
 
 <td>
@@ -474,7 +474,7 @@ function setupDownloadButton() {
   document.getElementById('downloadBtnContainer').innerHTML = '';
   renderDownloadButton({
     selector: '#downloadBtnContainer',
-    getData: () => travelReport.map((b) => ({ ...b, arrival_time: formatDateTime(b.arrival_time) || b.arrival_time })),
+    getData: () => travelReport.map((b) => ({ ...b, arrival_time: formatArrivalTime(b.arrival_time) || b.arrival_time })),
     fileName: 'travel report.xlsx',
     sheetName: 'Travel Report',
     tableSelector: '#upcomingBookings'
@@ -1048,7 +1048,7 @@ function restoreFilters() {
   }
 }
 
-function formatDateTime(dateInput) {
+function formatArrivalTime(dateInput) {
   if (!dateInput) return '';
 
   const to12Hour = (h, m) => {
@@ -1068,19 +1068,9 @@ function formatDateTime(dateInput) {
     }
     // Already 12 h ("9:05 PM"): leave as is.
     if (/^\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)$/i.test(trimmed)) return trimmed;
-    // Only a full date ("2026-10-05..."), not loose text, is read as a date:
-    // the browser would turn "10.30" or "9" into a made-up date in 2001.
-    if (!/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return dateInput;
   }
 
-  const dateObj = new Date(dateInput);
-  if (isNaN(dateObj)) return dateInput;
-
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0'); // Months are 0-indexed
-  const year = dateObj.getFullYear();
-
-  return `${day}-${month}-${year} ${to12Hour(dateObj.getHours(), dateObj.getMinutes())}`;
+  return formatDateTime(dateInput, dateInput);
 }
 
 
@@ -1600,7 +1590,7 @@ async function openTravelCreditModal(cardno) {
       rowsHtml += `
         <tr>
           <td style="text-align:center; color:#64748b; padding:10px 4px;">${idx + 1}</td>
-          <td style="padding:10px 6px; font-size:12px; white-space:nowrap;">${new Date(tx.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td style="padding:10px 6px; font-size:12px; white-space:nowrap;">${formatDateTime(tx.date, '-')}</td>
           <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${esc(tx.bookingid) || '-'}</td>
           <td style="font-family:monospace; font-size:11px; word-break:break-all; padding:10px 6px;">${esc(tx.razorpay_order_id) || '-'}</td>
           <td style="text-align:center; padding:10px 4px;">${typeBadge}</td>

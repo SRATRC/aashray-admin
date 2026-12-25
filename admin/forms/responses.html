@@ -8,6 +8,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
     <script src="../../style/js/plugin.js"></script>
     <script src="../../style/js/config.js"></script>
+    <script src="../../style/js/formatDate.js"></script>
     <script src="../../sessionstorage.js"></script>
     <script src="../../style/js/roleCheck.js"></script>
     <script>
@@ -524,7 +525,7 @@
             rowsHtml += `<td style="vertical-align:top; min-width:130px;">${formatAnswerForDisplayHtml(answer)}</td>`;
           });
 
-          rowsHtml += `<td style="white-space:nowrap; text-align:center; font-size:0.82rem; color:#6c757d;">${new Date(resp.submittedAt).toLocaleString()}</td>`;
+          rowsHtml += `<td style="white-space:nowrap; text-align:center; font-size:0.82rem; color:#6c757d;">${formatDateTime(resp.submittedAt)}</td>`;
           rowsHtml += `<td style="white-space:nowrap; text-align:center;"><button type="button" class="btn btn-sm btn-danger" onclick="deleteResponse(${resp.id})" title="Delete response"><i class="fas fa-trash-alt"></i> Delete</button></td></tr>`;
         });
 
@@ -1067,12 +1068,17 @@
             row[f.label] = formatAnswerForExcel(answer);
           });
 
-          row['Submitted At'] = new Date(resp.submittedAt).toLocaleString();
+          row['Submitted At'] = formatDateTime(resp.submittedAt);
           return row;
         });
 
         const fileName = `${cachedForm.title.replace(/[^a-zA-Z0-9]/g, '_')}_responses.xlsx`;
         downloadExcelFromJSON(dataArray, fileName, 'Responses');
+      }
+
+      // A date answer or date row label is stored as YYYY-MM-DD; other text stays as typed.
+      function readable(value) {
+        return formatDate(String(value), String(value));
       }
 
       // Formats nested matrix / grid answers cleanly for the web table UI
@@ -1099,24 +1105,24 @@
           const isMultiItem = entries.length > 2;
 
           const rows = entries.map(([date, val]) => {
-            if (val === null || val === undefined) return `<div><strong>${escapeHtml(date)}:</strong> —</div>`;
+            if (val === null || val === undefined) return `<div><strong>${escapeHtml(readable(date))}:</strong> —</div>`;
             
             // Nested object (e.g. grid_number: { "Stay (Count)": 5 } or { "Breakfast": 2, "Lunch": 5, "Dinner": 5 })
             if (typeof val === 'object' && !Array.isArray(val)) {
               const subEntries = Object.entries(val);
               if (subEntries.length === 1) {
-                return `<div style="background:#f8fafc; padding:3px 7px; border-radius:5px; border:1px solid #e2e8f0; white-space:nowrap;"><span style="color:#204060; font-weight:700;">${escapeHtml(date)}:</span> <span style="font-weight:600; color:#334155;">${escapeHtml(String(subEntries[0][1]))}</span></div>`;
+                return `<div style="background:#f8fafc; padding:3px 7px; border-radius:5px; border:1px solid #e2e8f0; white-space:nowrap;"><span style="color:#204060; font-weight:700;">${escapeHtml(readable(date))}:</span> <span style="font-weight:600; color:#334155;">${escapeHtml(String(subEntries[0][1]))}</span></div>`;
               }
               const breakdown = subEntries.map(([col, count]) => {
                 const shortCol = col.length > 4 ? col.substring(0, 1).toUpperCase() : col;
                 return `<span title="${escapeAttr(col)}">${escapeHtml(shortCol)}: <strong>${escapeHtml(String(count))}</strong></span>`;
               }).join(', ');
-              return `<div style="background:#f8fafc; padding:3px 7px; border-radius:5px; border:1px solid #e2e8f0; white-space:nowrap;"><span style="color:#204060; font-weight:700;">${escapeHtml(date)}:</span> ${breakdown}</div>`;
+              return `<div style="background:#f8fafc; padding:3px 7px; border-radius:5px; border:1px solid #e2e8f0; white-space:nowrap;"><span style="color:#204060; font-weight:700;">${escapeHtml(readable(date))}:</span> ${breakdown}</div>`;
             }
 
             // Array of options
             if (Array.isArray(val)) {
-              return `<div style="background:#f8fafc; padding:3px 7px; border-radius:5px; border:1px solid #e2e8f0; white-space:nowrap;"><span style="color:#204060; font-weight:700;">${escapeHtml(date)}:</span> ${escapeHtml(val.join(', '))}</div>`;
+              return `<div style="background:#f8fafc; padding:3px 7px; border-radius:5px; border:1px solid #e2e8f0; white-space:nowrap;"><span style="color:#204060; font-weight:700;">${escapeHtml(readable(date))}:</span> ${escapeHtml(val.join(', '))}</div>`;
             }
 
             // Scalar value (e.g. "Regular Meals" or "Upvaas" or "Ekasna (Lunch)")
@@ -1124,7 +1130,7 @@
             const isSpecialTap = valStr && !valStr.toLowerCase().includes('regular');
             const valStyle = isSpecialTap ? 'font-weight:700; color:#0369a1;' : 'color:#475569;';
 
-            return `<div style="background:#f8fafc; padding:3px 8px; border-radius:5px; border:1px solid #e2e8f0; font-size:0.81rem; line-height:1.3;"><span style="color:#204060; font-weight:700;">${escapeHtml(date)}:</span> <span style="${valStyle}">${escapeHtml(valStr)}</span></div>`;
+            return `<div style="background:#f8fafc; padding:3px 8px; border-radius:5px; border:1px solid #e2e8f0; font-size:0.81rem; line-height:1.3;"><span style="color:#204060; font-weight:700;">${escapeHtml(readable(date))}:</span> <span style="${valStyle}">${escapeHtml(valStr)}</span></div>`;
           });
 
           if (isMultiItem) {
@@ -1133,7 +1139,7 @@
 
           return `<div style="display:flex; flex-direction:column; gap:2px; font-size:0.83rem; text-align:left; min-width:130px;">${rows.join('')}</div>`;
         }
-        return escapeHtml(String(answer));
+        return escapeHtml(readable(answer));
       }
 
       // Formats nested matrix / grid answers cleanly for Excel spreadsheet export
@@ -1151,26 +1157,26 @@
           if (entries.length === 0) return '';
 
           return entries.map(([date, val]) => {
-            if (val === null || val === undefined) return `${date}: -`;
+            if (val === null || val === undefined) return `${readable(date)}: -`;
             
             // Nested object (e.g. grid_number: { "Stay (Count)": 5 } or { "Breakfast": 2, "Lunch": 5, "Dinner": 5 })
             if (typeof val === 'object' && !Array.isArray(val)) {
               const subEntries = Object.entries(val);
               if (subEntries.length === 1) {
-                return `${date}: ${subEntries[0][1]}`;
+                return `${readable(date)}: ${subEntries[0][1]}`;
               }
               const breakdown = subEntries.map(([col, count]) => `${col} (${count})`).join(', ');
-              return `${date}: ${breakdown}`;
+              return `${readable(date)}: ${breakdown}`;
             }
 
             if (Array.isArray(val)) {
-              return `${date}: ${val.join(', ')}`;
+              return `${readable(date)}: ${val.join(', ')}`;
             }
 
-            return `${date}: ${val}`;
+            return `${readable(date)}: ${val}`;
           }).join('\n');
         }
-        return String(answer);
+        return readable(answer);
       }
 
       function formatAnswerForDisplay(answer) {

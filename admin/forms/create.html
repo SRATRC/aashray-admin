@@ -8,6 +8,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
     <script src="../../style/js/plugin.js"></script>
     <script src="../../style/js/config.js"></script>
+    <script src="../../style/js/formatDate.js"></script>
     <script src="../../sessionstorage.js"></script>
     <script src="../../style/js/roleCheck.js"></script>
     <script>
@@ -2432,7 +2433,7 @@
 
         try {
           const draft = JSON.parse(rawDraft);
-          const timeString = new Date(draft.timestamp).toLocaleString();
+          const timeString = formatDateTime(draft.timestamp);
           document.getElementById('draftTime').textContent = timeString;
           document.getElementById('draftRecoveryBanner').style.display = 'flex';
         } catch (e) {
@@ -2804,7 +2805,7 @@
             if (data.success && data.data && data.data.length > 0) {
               window.currentDeptEvents = data.data;
               listEl.innerHTML = data.data.map(ev => {
-                const dates = ev.start_date && ev.end_date ? ` (${ev.start_date} to ${ev.end_date})` : '';
+                const dates = ev.start_date && ev.end_date ? ` (${formatDate(ev.start_date)} to ${formatDate(ev.end_date)})` : '';
                 const isChecked = targetIds.includes(String(ev.id));
                 return `
                   <label style="margin:0; font-size:0.88rem; font-weight:600; color:#204060; display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding:3px 0;">

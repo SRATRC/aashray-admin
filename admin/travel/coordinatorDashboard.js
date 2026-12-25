@@ -194,7 +194,7 @@ function renderBusDropdown() {
       option.textContent = `
 
 ${item.bus.bus_name}
-- ${item.bus.event_date}
+- ${formatDate(item.bus.event_date, item.bus.event_date)}
 
       `;
 
@@ -285,7 +285,7 @@ function renderBusInfo(bus) {
         </span>
 
         <span class="info-value">
-          ${bus.event_date || ''}
+          ${formatDate(bus.event_date, bus.event_date)}
         </span>
 
       </div>

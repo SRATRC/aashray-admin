@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td style="text-align:left;">${item.improvement_suggestions || '-'}</td>
         <td style="text-align:center;">${item.food_rating ?? '-'}</td>
         <td style="text-align:center;">${item.stay_rating ?? '-'}</td>
-        <td style="text-align:center;">${formatDateTime(item.submitted_at)}</td>
+        <td style="text-align:center;">${formatDateTime(item.submitted_at, '-')}</td>
         
       `;
       tableBody.appendChild(row);
@@ -109,24 +109,3 @@ document.addEventListener('DOMContentLoaded', () => {
 
   fetchFeedback(currentPage);
 });
-
-function formatDateTime(dateInput) {
-  if (!dateInput) return '-';
-
-  try {
-    const dateObj = new Date(dateInput);
-
-    return dateObj.toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).replace(',', ''); // Optional: remove comma between date & time
-  } catch (err) {
-    console.error('Invalid date format:', dateInput);
-    return '-';
-  }
-}

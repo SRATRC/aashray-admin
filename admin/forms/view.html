@@ -9,6 +9,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
     <script src="../../style/js/plugin.js"></script>
     <script src="../../style/js/config.js"></script>
+    <script src="../../style/js/formatDate.js"></script>
 
     <!-- Include FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -1131,7 +1132,7 @@
               }
             }
 
-            const when = data.data.updatedAt ? new Date(data.data.updatedAt).toLocaleString() : '';
+            const when = formatDateTime(data.data.updatedAt);
             const toggle = document.getElementById('saveProgressToggle');
             const wrap = document.getElementById('saveProgressEmailWrap');
             if (toggle) toggle.checked = true;
@@ -1767,7 +1768,7 @@
             }
 
             if (minDateStr && chosenStr < minDateStr) {
-              const msg = `Date must be on or after ${minDateStr}`;
+              const msg = `Date must be on or after ${formatDate(minDateStr)}`;
               showInlineError(field.id, msg);
               inputs.css('border-color', '#dc3545');
               return { isValid: false, errorMsg: msg };
@@ -1781,7 +1782,7 @@
             }
 
             if (maxDateStr && chosenStr > maxDateStr) {
-              const msg = `Date must be on or before ${maxDateStr}`;
+              const msg = `Date must be on or before ${formatDate(maxDateStr)}`;
               showInlineError(field.id, msg);
               inputs.css('border-color', '#dc3545');
               return { isValid: false, errorMsg: msg };
@@ -1796,7 +1797,7 @@
 
               const currentHour = now.getHours();
               if (nowStr > cutoffDayStr || (nowStr === cutoffDayStr && currentHour >= dateConstraints.cutoffHour)) {
-                const msg = `Booking/Selection for ${chosenStr} has closed (Cutoff was ${dateConstraints.cutoffHour}:00 of previous day)`;
+                const msg = `Booking/Selection for ${formatDate(chosenStr)} has closed (Cutoff was ${dateConstraints.cutoffHour}:00 of previous day)`;
                 showInlineError(field.id, msg);
                 inputs.css('border-color', '#dc3545');
                 return { isValid: false, errorMsg: msg };
@@ -1994,7 +1995,7 @@
 
       function prefillPreviousResponse(prevData) {
         const prevResponses = prevData.responses || {};
-        const submittedDate = prevData.submittedAt ? new Date(prevData.submittedAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        const submittedDate = formatDate(prevData.submittedAt);
 
         // Show warning banner
         const currentPageIdx = window.currentPageIdx || 0;
@@ -2123,8 +2124,8 @@
               let regHtml = `<span style="color:#28a745; font-weight:700; display:flex; align-items:center; gap:0.3rem;"><i class="fas fa-check-circle"></i> Registered to: ${escapeHtml(data.data.name)} (${escapeHtml(data.data.center || 'Ashram Member')})</span>`;
               if (data.data.package_info) {
                 const pkg = data.data.package_info;
-                const fmtStart = (pkg.start_date || '').split('-').reverse().join('/');
-                const fmtEnd = (pkg.end_date || '').split('-').reverse().join('/');
+                const fmtStart = formatDate(pkg.start_date);
+                const fmtEnd = formatDate(pkg.end_date);
                 regHtml += `
                   <div id="package_info_badge" style="margin-top:0.5rem; padding:0.45rem 0.8rem; background:#e8f8f0; border:1px solid #b8ebd0; border-radius:6px; color:#155724; font-size:0.85rem; font-weight:700; display:flex; align-items:center; gap:0.45rem;">
                     <i class="fas fa-box-open" style="color:#28a745; font-size:1rem;"></i>

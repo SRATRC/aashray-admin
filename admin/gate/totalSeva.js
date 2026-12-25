@@ -32,8 +32,8 @@ function displaySevaResidents(sevaResidents) {
         <td>${resident.cardno}</td>
         <td>${resident.issuedto}</td>
         <td>${resident.mobno}</td>
-        <td>${formatDateTime(resident.last_checkin)}</td>
-        <td>${formatDateTime(resident.last_checkout)}</td>
+        <td>${formatDateTime(resident.last_checkin, '-')}</td>
+        <td>${formatDateTime(resident.last_checkout, '-')}</td>
         <td><button onclick="viewHistory('${resident.cardno}')">View History</button></td>
       `;
       sevaResidentsContainer.appendChild(row);
@@ -46,17 +46,6 @@ function displaySevaResidents(sevaResidents) {
   }
 }
 
-function formatDateTime(dateInput) {
-  if (!dateInput) return '-';
-  const dateObj = new Date(dateInput);
-  if (isNaN(dateObj)) return '-';
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
 
 async function viewHistory(cardno) {
   try {
@@ -78,7 +67,7 @@ async function viewHistory(cardno) {
         const row = document.createElement('tr');
         row.innerHTML = `
           <td>${entry.status}</td>
-          <td>${formatDateTime(entry.createdAt)}</td>
+          <td>${formatDateTime(entry.createdAt, '-')}</td>
           <td>${entry.updatedBy || '-'}</td>
         `;
         historyBody.appendChild(row);

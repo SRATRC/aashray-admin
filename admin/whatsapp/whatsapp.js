@@ -257,11 +257,7 @@ function populateUtsavTable(utsavs) {
   sortedUtsavs.forEach(utsav => {
     const row = document.createElement('tr');
     
-    const formattedDate = utsav.start_date ? new Date(utsav.start_date).toLocaleDateString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    }) : '-';
+    const formattedDate = formatDate(utsav.start_date, '-');
 
     const jid = utsav.whatsapp_group_jid || '';
     const hasLink = utsav.whatsapp_link || false;
@@ -335,11 +331,7 @@ function populateShibirTable(shibirs) {
   sortedShibirs.forEach(shibir => {
     const row = document.createElement('tr');
     
-    const formattedDate = shibir.start_date ? new Date(shibir.start_date).toLocaleDateString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    }) : '-';
+    const formattedDate = formatDate(shibir.start_date, '-');
 
     const jid = shibir.whatsapp_group_jid || '';
     const hasLink = shibir.whatsapp_link || false;

@@ -59,8 +59,8 @@ async function fetchRequests() {
         <td>${req.CardDb?.mobno || '-'}</td>
         <td>${req.CardDb?.email || '-'}</td>
         <td>${req.CardDb?.res_status || '-'}</td>
-        <td>${req.requested_at ? new Date(req.requested_at).toLocaleString() : '-'}</td>
-        <td>${req.updatedAt ? new Date(req.updatedAt).toLocaleString() : '-'}</td>
+        <td>${formatDateTime(req.requested_at, '-')}</td>
+        <td>${formatDateTime(req.updatedAt, '-')}</td>
         <td>${req.username || '-'}</td>
         <td>${req.ssid || '-'}</td>
         <td>${req.code || '-'}</td>

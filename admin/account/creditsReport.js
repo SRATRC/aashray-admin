@@ -111,7 +111,7 @@ rowsHtml += `
     <td>${tx.razorpay_order_id || ''}</td>
     <td>${isCredit ? '-' : paidAmount}</td>
     <td>${isCredit ? '-' : usedCredits}</td>
-    <td>${new Date(tx.date).toLocaleString()}</td>
+    <td>${formatDateTime(tx.date, '-')}</td>
     <td>${total}</td>
     <td>${tx.transaction_type}</td>
   </tr>

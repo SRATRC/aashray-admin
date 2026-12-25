@@ -46,24 +46,12 @@ $(window).resize(function() {
 });
 
 
-function formatDate(date) {
+// YYYY-MM-DD for <input type="date">. To show a date, use formatDate.js.
+function toInputDate(date) {
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-}
-
-function formatDateTime(datetime) {
-  if (!datetime) return '';
-  if (typeof datetime === 'string') {
-    const trimmed = datetime.trim();
-    if (/^\d{1,2}:\d{2}(:\d{2})?(\s*(AM|PM))?$/i.test(trimmed)) {
-      return trimmed;
-    }
-  }
-  const d = new Date(datetime);
-  if (isNaN(d)) return datetime;
-  return d.toLocaleString();
 }
 
 function equalHeight(group) {

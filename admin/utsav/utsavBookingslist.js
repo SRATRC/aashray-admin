@@ -160,7 +160,7 @@ function renderFilteredTable(){
           <td>${item.age}</td>
           <td>${item.package_name}</td>
           <td>${item.roomno || '-'}</td>
-          <td>${formatDateTime(item.createdAt)}</td>
+          <td>${formatDateTime(item.createdAt, '-')}</td>
           <td>${item.arrival}</td><td>${item.carno}</td><td>${item.volunteer}</td>
           <td>${item.other}</td><td>${item.comments}</td><td>${item.mobno}</td><td>${item.gender}</td>
           <td>${item.center}</td><td>${item.res_status}</td>
@@ -524,16 +524,6 @@ function getDatesInRange(startDate, endDate) {
   return dates;
 }
 
-function formatDateDisplay(dateStr) {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-');
-  if (parts.length === 3) {
-    const [y, m, d] = parts;
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return `${parseInt(d, 10)}-${months[parseInt(m, 10) - 1]} ${y}`;
-  }
-  return dateStr;
-}
 
 function parseMealList(meals) {
   if (!meals) return ['breakfast', 'lunch', 'dinner'];
@@ -745,24 +735,24 @@ function updatePackageChangePreview() {
           const notes = [];
           if (addedStart.length > 0) notes.push(`+${formatMealNames(addedStart)} added`);
           if (droppedStart.length > 0) notes.push(`-${formatMealNames(droppedStart)} cancelled`);
-          foodDetails.push(`• <b>Start Date (${formatDateDisplay(newPkg.start_date)})</b>: ${notes.join(', ')}.`);
+          foodDetails.push(`• <b>Start Date (${formatDate(newPkg.start_date)})</b>: ${notes.join(', ')}.`);
         }
       } else if (newPkg.start_date < oldPkg.start_date) {
-        foodDetails.push(`• <b>New Start Date (${formatDateDisplay(newPkg.start_date)})</b>: Starts from ${formatMealNames(newStartMeals)}.`);
+        foodDetails.push(`• <b>New Start Date (${formatDate(newPkg.start_date)})</b>: Starts from ${formatMealNames(newStartMeals)}.`);
         const missingOnOldStart = ['breakfast', 'lunch', 'dinner'].filter(m => !oldStartMeals.includes(m));
         if (missingOnOldStart.length > 0) {
-          foodDetails.push(`• <b>Previous Start Date (${formatDateDisplay(oldPkg.start_date)})</b>: Now a full middle day (+${formatMealNames(missingOnOldStart)} added).`);
+          foodDetails.push(`• <b>Previous Start Date (${formatDate(oldPkg.start_date)})</b>: Now a full middle day (+${formatMealNames(missingOnOldStart)} added).`);
         }
       } else if (newPkg.start_date > oldPkg.start_date) {
         const droppedOnNewStart = ['breakfast', 'lunch', 'dinner'].filter(m => !newStartMeals.includes(m));
         if (droppedOnNewStart.length > 0) {
-          foodDetails.push(`• <b>New Start Date (${formatDateDisplay(newPkg.start_date)})</b>: Adjusted to starting meal (${formatMealNames(newStartMeals)} only; -${formatMealNames(droppedOnNewStart)} cancelled).`);
+          foodDetails.push(`• <b>New Start Date (${formatDate(newPkg.start_date)})</b>: Adjusted to starting meal (${formatMealNames(newStartMeals)} only; -${formatMealNames(droppedOnNewStart)} cancelled).`);
         }
       }
     }
 
     if (addedDates.length > 0) {
-      foodDetails.push(`• <b>+${addedDates.length} days added</b> (${formatDateDisplay(addedDates[0])} to ${formatDateDisplay(addedDates[addedDates.length - 1])}): Meals will be <b>auto-booked</b>.`);
+      foodDetails.push(`• <b>+${addedDates.length} days added</b> (${formatDate(addedDates[0])} to ${formatDate(addedDates[addedDates.length - 1])}): Meals will be <b>auto-booked</b>.`);
     }
 
     // End date meal comparison
@@ -774,26 +764,26 @@ function updatePackageChangePreview() {
           const notes = [];
           if (addedEnd.length > 0) notes.push(`+${formatMealNames(addedEnd)} added`);
           if (droppedEnd.length > 0) notes.push(`-${formatMealNames(droppedEnd)} cancelled`);
-          foodDetails.push(`• <b>End Date (${formatDateDisplay(newPkg.end_date)})</b>: ${notes.join(', ')}.`);
+          foodDetails.push(`• <b>End Date (${formatDate(newPkg.end_date)})</b>: ${notes.join(', ')}.`);
         }
       } else if (newPkg.end_date > oldPkg.end_date) {
         const missingOnOldEnd = ['breakfast', 'lunch', 'dinner'].filter(m => !oldEndMeals.includes(m));
         if (missingOnOldEnd.length > 0) {
-          foodDetails.push(`• <b>Previous End Date (${formatDateDisplay(oldPkg.end_date)})</b>: Extended to full day (+${formatMealNames(missingOnOldEnd)} added).`);
+          foodDetails.push(`• <b>Previous End Date (${formatDate(oldPkg.end_date)})</b>: Extended to full day (+${formatMealNames(missingOnOldEnd)} added).`);
         }
         if (newEndMeals.length < 3) {
-          foodDetails.push(`• <b>New End Date (${formatDateDisplay(newPkg.end_date)})</b>: Ends after ${formatMealNames(newEndMeals)}.`);
+          foodDetails.push(`• <b>New End Date (${formatDate(newPkg.end_date)})</b>: Ends after ${formatMealNames(newEndMeals)}.`);
         }
       } else if (newPkg.end_date < oldPkg.end_date) {
         const droppedOnNewEnd = ['breakfast', 'lunch', 'dinner'].filter(m => !newEndMeals.includes(m));
         if (droppedOnNewEnd.length > 0) {
-          foodDetails.push(`• <b>New End Date (${formatDateDisplay(newPkg.end_date)})</b>: Adjusted to ending meal (${formatMealNames(newEndMeals)} only; -${formatMealNames(droppedOnNewEnd)} cancelled).`);
+          foodDetails.push(`• <b>New End Date (${formatDate(newPkg.end_date)})</b>: Adjusted to ending meal (${formatMealNames(newEndMeals)} only; -${formatMealNames(droppedOnNewEnd)} cancelled).`);
         }
       }
     }
 
     if (droppedDates.length > 0) {
-      foodDetails.push(`• <b>-${droppedDates.length} days dropped</b> (${formatDateDisplay(droppedDates[0])} to ${formatDateDisplay(droppedDates[droppedDates.length - 1])}): Meals will be <b>cancelled</b>.`);
+      foodDetails.push(`• <b>-${droppedDates.length} days dropped</b> (${formatDate(droppedDates[0])} to ${formatDate(droppedDates[droppedDates.length - 1])}): Meals will be <b>cancelled</b>.`);
     }
 
     if (overlapDates.length > 0) {
@@ -934,7 +924,7 @@ function initChangePackageModal() {
       newPkgSelect.innerHTML = '<option value="">-- Select New Package --</option>';
       otherPackages.forEach(pkg => {
         const amtStr = Number(pkg.amount) === 0 ? 'Free (₹0)' : `₹${pkg.amount}`;
-        const dateStr = (pkg.start_date && pkg.end_date) ? ` [${pkg.start_date} to ${pkg.end_date}]` : '';
+        const dateStr = (pkg.start_date && pkg.end_date) ? ` [${formatDate(pkg.start_date)} to ${formatDate(pkg.end_date)}]` : '';
         const label = `${pkg.name || `Package #${pkg.id}`} (${amtStr})${dateStr}`;
         newPkgSelect.appendChild(new Option(label, pkg.id));
       });
@@ -997,8 +987,6 @@ function initChangePackageModal() {
   };
 }
 
-// Helper to format date
-function formatDateTime(dt){ if(!dt) return '-'; const d=new Date(dt); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth()+1).padStart(2, '0')}-${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 
 function formatBookingsForExcel(data) {
   return (data || []).map((item, index) => ({
@@ -1009,7 +997,7 @@ function formatBookingsForExcel(data) {
     'Age': item.age ?? '',
     'Package Name': item.package_name || '',
     'Room No': item.roomno || '',
-    'Registration Time': formatDateTime(item.createdAt),
+    'Registration Time': formatDateTime(item.createdAt, '-'),
     'Arrival?': item.arrival || '',
     'Car Number': item.carno || '',
     'Volunteering': item.volunteer || '',

@@ -228,7 +228,7 @@ function renderTable() {
 
         <td>${escapeHtml(item.utsav_name || '-')}</td>
 
-        <td>${escapeHtml(formatDateTime(item.createdAt))}</td>
+        <td>${escapeHtml(formatDateTime(item.createdAt, '-'))}</td>
 
         <td>${escapeHtml(foodRating)}</td>
 
@@ -263,27 +263,6 @@ function renderTable() {
 
 }
 
-function formatDateTime(dateInput) {
-
-    if (!dateInput) return '-';
-
-    const dateObj = new Date(dateInput);
-
-    if (isNaN(dateObj)) return '-';
-
-    const day = String(dateObj.getDate()).padStart(2, '0');
-
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-
-    const year = dateObj.getFullYear();
-
-    const hours = String(dateObj.getHours()).padStart(2, '0');
-
-    const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-
-    return `${day}-${month}-${year} ${hours}:${minutes}`;
-
-}
 
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -347,7 +326,7 @@ function setupDownloadButton() {
                     center: item.center,
                     residential_status: item.res_status,
                     utsav: item.utsav_name,
-                    submitted_at: formatDateTime(item.createdAt),
+                    submitted_at: formatDateTime(item.createdAt, '-'),
                     food_rating: foodRating,
                     stay_rating: stayRating,
                     event_rating: eventRating,

@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td>${escHtml(tx.bookingid)}</td>
                 <td>${escHtml(tx.razorpay_order_id || '-')}</td>
                 <td>${amt}</td>
-                <td>${new Date(tx.date).toLocaleString()}</td>
+                <td>${formatDateTime(tx.date, '-')}</td>
                 <td>${escHtml(tx.transaction_type)}</td>
               </tr>
             `;
