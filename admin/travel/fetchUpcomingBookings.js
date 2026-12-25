@@ -305,10 +305,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     : '-'}
 
 </td>
-    <td>${esc(b.type)}</td>
-    <td>${esc(b.pickup_point)}</td>
+    <td>${esc(b.type || '-')}</td>
+    <td>${esc(b.pickup_point || '-')}</td>
 
-<td>${esc(b.drop_point)}</td>
+<td>${esc(b.drop_point || '-')}</td>
 
 <td>
   ${(() => {
@@ -405,11 +405,11 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 <td>${esc(comments)}</td>
 
-<td>${esc(b.total_people)}</td>
+<td>${esc(b.total_people ?? '-')}</td>
 
-<td>${esc(b.amount)}</td>
+<td>${esc(b.amount ?? '-')}</td>
 
-<td>${esc(b.paymentStatus)}</td>
+<td>${esc(b.paymentStatus || '-')}</td>
 
 <td>${esc(formatDate(b.paymentDate))}</td>
 
@@ -419,7 +419,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 <td>${esc(adminComments)}</td>
 
-<td>${esc(b.luggage)}</td>
+<td>${esc(b.luggage || '-')}</td>
 
 <td>${esc(travellingFrom)}</td>  `;
 
@@ -1200,7 +1200,7 @@ function openBusSummaryModal() {
     <tr>
 
       <td>
-        ${formatDate(row.date)}
+        ${esc(formatDate(row.date))}
       </td>
 
       <td>
@@ -1212,7 +1212,7 @@ function openBusSummaryModal() {
       </td>
 
       <td>
-        ${row.capacity}
+        ${esc(row.capacity)}
       </td>
 
       <td>
