@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Someone else may have changed these rooms: show who is in them now.
         if (response.status === 409) {
           rooms = await fetchRooms(bookingId);
-          showRooms(roomNumber);
+          showRooms(roomSelector.value);
         }
       }
 
