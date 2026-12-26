@@ -2071,7 +2071,7 @@ async function openStayHistoryModal(cardno, name) {
         ? '<span class="badge badge-ext"><i class="fas fa-hotel"></i> External</span>'
         : '<span class="badge" style="background:#f1f5f9; color:#64748b;">Unallocated</span>';
 
-      const dateStr = h.start_date ? new Date(h.start_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '—';
+      const dateStr = formatDate(h.start_date, '—').replace(/^\d+ /, '');
 
       tblHtml += `
         <tr>

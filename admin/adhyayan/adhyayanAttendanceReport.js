@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const sessions = result.sessions || [];
   const data = result.data || [];
 
-  heading.innerText = `Attendance Report for "${result.shibirName || 'Shibir'}" \n by ${result.speaker || 'Speaker'} from ${formatDateTime(result.startDate)} to ${formatDateTime(result.endDate)}`;
+  heading.innerText = `Attendance Report for "${result.shibirName || 'Shibir'}" \n by ${result.speaker || 'Speaker'} from ${formatDate(result.startDate, '-')} to ${formatDate(result.endDate, '-')}`;
 
   // Build header
   let headerHtml = `
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sheetData = [];
 
     // Title Row
-    const title = `Attendance Report for "${result.shibirName || 'Shibir'}" by ${result.speaker || 'Speaker'} from ${formatDateTime(result.startDate)} to ${formatDateTime(result.endDate)}`;
+    const title = `Attendance Report for "${result.shibirName || 'Shibir'}" by ${result.speaker || 'Speaker'} from ${formatDate(result.startDate, '-')} to ${formatDate(result.endDate, '-')}`;
     sheetData.push([title]);
 
     // Header Row
@@ -383,20 +383,6 @@ function showMessage(message, type) {
   }, 2000);
 }
 
-function formatDateTime(input) {
-  if (!input) return '-';
-  try {
-    const d = new Date(input);
-    return d.toLocaleDateString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
-  } catch {
-    return '-';
-  }
-}
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';

@@ -57,8 +57,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-let calYear  = new Date().getFullYear();
-let calMonth = new Date().getMonth(); // 0-indexed
+let calYear  = Number(toInputDate(new Date()).slice(0, 4));
+let calMonth = Number(toInputDate(new Date()).slice(5, 7)) - 1; // 0-indexed
 let sessionsMap  = {}; // { 'YYYY-MM-DD': enriched session object }
 let allSessions  = []; // full list sorted by date DESC (for auto-fill)
 let editingId    = null;
@@ -296,7 +296,7 @@ async function loadMonthSessions() {
 function renderCalendar() {
   document.getElementById('calTitle').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = toInputDate(new Date());
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const firstDayOffset = getDayOfWeekMonBased(
     `${calYear}-${String(calMonth + 1).padStart(2, '0')}-01`
@@ -341,7 +341,7 @@ function renderCalendar() {
       const speed = session.playback_speed ? Number(session.playback_speed) : 1;
       const speedBadge = (speed && speed !== 1) ? ` <span style="background:#e67e22;color:#fff;font-size:0.68rem;padding:1px 4px;border-radius:3px;font-weight:bold;">${speed}x</span>` : '';
 
-      inner += `<span class="session-badge" onclick="playSessionDate(event, '${dateStr}')" title="Play 4-phase session for ${dateStr}">▶ ${durMin} min${speedBadge}</span>`;
+      inner += `<span class="session-badge" onclick="playSessionDate(event, '${dateStr}')" title="Play 4-phase session for ${formatDate(dateStr)}">▶ ${durMin} min${speedBadge}</span>`;
       if (session.notes) {
         inner += `<span class="session-time-tag" style="font-style:italic;" title="${escapeHtml(session.notes)}">${escapeHtml(session.notes)}</span>`;
       }
@@ -430,7 +430,7 @@ function handleDayClick(dateStr) {
 // ── CREATE modal ──────────────────────────────────────────────────────────
 
 function openCreateModalManual(dateStr) {
-  const targetDate = dateStr || new Date().toISOString().split('T')[0];
+  const targetDate = dateStr || toInputDate(new Date());
   const jsDay = new Date(targetDate + 'T12:00:00Z').getDay();
   openCreateModal(targetDate, NO_SESSION_DAYS.includes(jsDay));
 }
@@ -506,7 +506,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const createSpeed = document.getElementById('createPlaybackSpeed');
     if (createSpeed) createSpeed.value = String(Number(last.playback_speed) || 1);
 
-    document.getElementById('continueHint').textContent = `from ${last.session_date}`;
+    document.getElementById('continueHint').textContent = `from ${formatDate(last.session_date, last.session_date)}`;
     document.getElementById('continueHint').style.display = 'inline';
     document.getElementById('autoFillHint').style.display = 'block';
     loadPreviewVideo(last.youtube_video_id, 'create');
@@ -748,7 +748,7 @@ function showModalAlert(el, msg) {
 
 function openEditModal(session) {
   editingId = session.id;
-  document.getElementById('editModalTitle').textContent = `Edit Session — ${session.session_date}`;
+  document.getElementById('editModalTitle').textContent = `Edit Session — ${formatDate(session.session_date, session.session_date)}`;
   document.getElementById('editId').value = session.id;
   document.getElementById('editDate').value = session.session_date;
 
@@ -906,7 +906,7 @@ function openMoveModal(defaultSourceDate) {
   const alertEl = document.getElementById('moveAlert');
   alertEl.style.display = 'none';
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toInputDate(new Date());
   sourceInput.value = defaultSourceDate || todayStr;
   targetInput.value = '';
   document.querySelector('input[name="moveMode"][value="move"]').checked = true;
@@ -939,7 +939,7 @@ async function handleMoveSubmit(e) {
 
   let overwrite = false;
   if (mode === 'move' && sessionsMap[targetDate]) {
-    if (!confirm(`A session is already scheduled on ${targetDate}. Do you want to overwrite it?`)) {
+    if (!confirm(`A session is already scheduled on ${formatDate(targetDate)}. Do you want to overwrite it?`)) {
       return;
     }
     overwrite = true;
@@ -982,7 +982,7 @@ function openShiftModal(defaultFromDate) {
   const alertEl = document.getElementById('shiftAlert');
   alertEl.style.display = 'none';
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toInputDate(new Date());
   fromInput.value = defaultFromDate || todayStr;
   document.querySelector('input[name="shiftDirection"][value="forward"]').checked = true;
 
@@ -1008,7 +1008,7 @@ async function handleShiftSubmit(e) {
   }
 
   const dirLabel = direction === 'forward' ? 'forward (+1 day)' : 'backward (-1 day)';
-  if (!confirm(`Are you sure you want to shift all scheduled sessions on or after ${fromDate} ${dirLabel}? (Mon, Thu, and Utsavs will be skipped).`)) {
+  if (!confirm(`Are you sure you want to shift all scheduled sessions on or after ${formatDate(fromDate)} ${dirLabel}? (Mon, Thu, and Utsavs will be skipped).`)) {
     return;
   }
 
@@ -1066,7 +1066,7 @@ document.addEventListener('keydown', function (e) {
 
 async function deleteSession() {
   const dateEl = document.getElementById('editDate').value;
-  if (!confirm(`Delete session for ${dateEl}? This cannot be undone.`)) return;
+  if (!confirm(`Delete session for ${formatDate(dateEl)}? This cannot be undone.`)) return;
 
   try {
     const res = await fetch(`${CONFIG.basePath}/satshrut/session/${editingId}`, {
@@ -1433,7 +1433,7 @@ function renderCSVPreview(rows) {
 
     html += `<tr class="${cls}">
       <td>${i + 1}</td>
-      <td>${escapeHtml(row.session_date || '—')}</td>
+      <td>${escapeHtml(formatDate(row.session_date, row.session_date || '—'))}</td>
       <td>${escapeHtml(day)}</td>
       <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(row.youtube_url || '—')}</td>
       <td>${escapeHtml(row.start_time || '—')}</td>
@@ -1474,8 +1474,8 @@ async function confirmImport() {
         <div style="background:#eaf7ee;border:1px solid #27ae60;border-radius:6px;padding:1rem;">
           <strong style="color:#27ae60;">Import Complete</strong><br/>
           ✅ Created: ${r.created.length} &nbsp; ⚠️ Skipped: ${r.skipped.length} &nbsp; ❌ Errors: ${r.errors.length}
-          ${r.errors.length ? `<br/><br/><strong>Errors:</strong><br/>${r.errors.map((e) => `• ${e.session_date}: ${e.reason}`).join('<br/>')}` : ''}
-          ${r.skipped.length ? `<br/><br/><strong>Skipped:</strong><br/>${r.skipped.map((e) => `• ${e.session_date}: ${e.reason}`).join('<br/>')}` : ''}
+          ${r.errors.length ? `<br/><br/><strong>Errors:</strong><br/>${r.errors.map((e) => `• ${formatDate(e.session_date, e.session_date)}: ${e.reason}`).join('<br/>')}` : ''}
+          ${r.skipped.length ? `<br/><br/><strong>Skipped:</strong><br/>${r.skipped.map((e) => `• ${formatDate(e.session_date, e.session_date)}: ${e.reason}`).join('<br/>')}` : ''}
         </div>`;
       resultSection.style.display = 'block';
       clearCSV();
@@ -1500,10 +1500,9 @@ function downloadSampleCSV() {
 
   while (count < 5) {
     d.setDate(d.getDate() + 1);
-    const day = d.getDay(); // 0=Sun,1=Mon,...,4=Thu
-    if (NO_SESSION_DAYS.includes(day)) continue;
+    const dateStr = toInputDate(d);
+    if (isNoSessionDayStr(dateStr)) continue;
 
-    const dateStr = d.toISOString().split('T')[0];
     const video1Url = 'https://youtu.be/GioGmSUdAIQ';
     const start1 = `00:${String(count * 5).padStart(2,'0')}:00`;
     const end1   = `00:${String(count * 5 + 15).padStart(2,'0')}:00`;

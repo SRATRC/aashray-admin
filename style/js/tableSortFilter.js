@@ -8,6 +8,15 @@ function parseSortValue(text) {
     const [, day, month, year, hour = '00', min = '00'] = dateMatch;
     return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')} ${hour.padStart(2, '0')}:${min.padStart(2, '0')}`;
   }
+  // "10 Mar 2027" or "10 Mar 2027, 2:05 PM" from formatDate.js, with or without text after it.
+  const shown = text.match(/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})(?:, (\d{1,2}):(\d{2}) (AM|PM))?(?!\d)/);
+  if (shown) {
+    const [all, day, name, year, hour, min = '00', half] = shown;
+    const month = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(name) / 3 + 1;
+    const hour24 = hour ? (hour % 12) + (half === 'PM' ? 12 : 0) : 0;
+    const two = (n) => String(n).padStart(2, '0');
+    return `${year}-${two(month)}-${two(day)} ${two(hour24)}:${min}${text.slice(all.length)}`;
+  }
   return text;
 }
 
@@ -272,7 +281,9 @@ window.enhanceTable = function(tableId, searchBoxId = null, enableRowNumbers = t
         .filter(row => !row.classList.contains('detail-row') && !row.classList.contains('expand-row'))
         .map(row => row.children[colIndex]?.textContent.trim())
         .filter(val => val !== undefined && val !== null && val !== '');
-      const unique = [...new Set(allValues)].sort();
+      // Same order as plain text, except dates and amounts, which go by value.
+      const sortKeys = new Map(allValues.map(val => [val, parseSortValue(val)]));
+      const unique = [...sortKeys.keys()].sort((a, b) => (sortKeys.get(a) < sortKeys.get(b) ? -1 : sortKeys.get(a) > sortKeys.get(b) ? 1 : 0));
 
       const currentSelected = table._columnFilters[colIndex] || unique;
       const isSelectAll = unique.length > 0 && unique.every(val => currentSelected.includes(val));

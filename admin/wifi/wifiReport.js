@@ -73,9 +73,6 @@ function applyFilters(status) {
   const to = document.getElementById('endDate').value;
   const bookingType = document.getElementById('bookingTypeFilter').value;
 
-  const fromDate = from ? new Date(from + 'T00:00:00') : null;
-  const toDate = to ? new Date(to + 'T23:59:59') : null;
-
   let filtered = window.allGateRecords || [];
 
   if (status === 'all') {
@@ -92,12 +89,12 @@ function applyFilters(status) {
   }
 
   // Apply date range filter only when dates are explicitly entered
-  if (fromDate || toDate) {
+  if (from || to) {
     filtered = filtered.filter((rec) => {
       if (rec.status === 'active' || rec.status === 'deactivated') return true;
-      const codeDate = new Date(rec.wifi_updatedAt);
-      if (fromDate && codeDate < fromDate) return false;
-      if (toDate && codeDate > toDate) return false;
+      const codeDate = toInputDate(rec.wifi_updatedAt);
+      if (from && codeDate < from) return false;
+      if (to && codeDate > to) return false;
       return true;
     });
   }
@@ -186,8 +183,8 @@ function displayGateRecords(records, filterType) {
         <td>${formatDateTime(record.wifi_updatedAt)}</td>
         <td>${escapeHtml(record.issuedto || '')}</td>
         <td>${escapeHtml(record.mobno || '')}</td>
-        <td>${record.room_checkin || record.flat_checkin || ''}</td>
-        <td>${record.room_checkout || record.flat_checkout || ''}</td>
+        <td>${formatDate(record.room_checkin || record.flat_checkin)}</td>
+        <td>${formatDate(record.room_checkout || record.flat_checkout)}</td>
       `;
     }
 
@@ -281,19 +278,6 @@ async function executeSelectedBulkAction(action) {
   }
 }
 
-function formatDateTime(dateInput) {
-  if (!dateInput) return '';
-  const dateObj = new Date(dateInput);
-  if (isNaN(dateObj)) return '';
-
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
 
 function updateCodeCounts(records) {
   const activeCount = records.filter((r) => r.status === 'active').length;

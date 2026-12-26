@@ -8,6 +8,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
     <script src="../../style/js/plugin.js"></script>
     <script src="../../style/js/config.js"></script>
+    <script src="../../style/js/formatDate.js"></script>
     <script src="../../sessionstorage.js"></script>
     <script src="../../style/js/roleCheck.js"></script>
     <script>
@@ -2162,7 +2163,7 @@
         }
         const themeColor = document.getElementById('themeColor').value;
         
-        const expiresAt = document.getElementById('expiresAt').value || null;
+        const expiresAt = getExpiresAt();
         const maxResponses = document.getElementById('maxResponses').value || null;
         const closeMessage = document.getElementById('closeMessage').value.trim() || null;
 
@@ -2322,7 +2323,7 @@
           }
 
           const themeColor = document.getElementById('themeColor')?.value || '#204060';
-          const expiresAt = document.getElementById('expiresAt')?.value || null;
+          const expiresAt = getExpiresAt();
           const maxResponses = document.getElementById('maxResponses')?.value || null;
           const closeMessage = document.getElementById('closeMessage')?.value?.trim() || null;
           const slug = document.getElementById('formSlug')?.value?.trim() || '';
@@ -2399,7 +2400,7 @@
         }
 
         const themeColor = document.getElementById('themeColor').value;
-        const expiresAt = document.getElementById('expiresAt').value || null;
+        const expiresAt = getExpiresAt();
         const maxResponses = document.getElementById('maxResponses').value || null;
         const closeMessage = document.getElementById('closeMessage').value.trim() || null;
         const slug = document.getElementById('formSlug').value.trim();
@@ -2432,7 +2433,7 @@
 
         try {
           const draft = JSON.parse(rawDraft);
-          const timeString = new Date(draft.timestamp).toLocaleString();
+          const timeString = formatDateTime(draft.timestamp);
           document.getElementById('draftTime').textContent = timeString;
           document.getElementById('draftRecoveryBanner').style.display = 'flex';
         } catch (e) {
@@ -2804,7 +2805,7 @@
             if (data.success && data.data && data.data.length > 0) {
               window.currentDeptEvents = data.data;
               listEl.innerHTML = data.data.map(ev => {
-                const dates = ev.start_date && ev.end_date ? ` (${ev.start_date} to ${ev.end_date})` : '';
+                const dates = ev.start_date && ev.end_date ? ` (${formatDate(ev.start_date)} to ${formatDate(ev.end_date)})` : '';
                 const isChecked = targetIds.includes(String(ev.id));
                 return `
                   <label style="margin:0; font-size:0.88rem; font-weight:600; color:#204060; display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding:3px 0;">
@@ -2826,17 +2827,10 @@
         }
       }
 
-      
-      function formatDateTimeLocal(dt) {
-        if (!dt) return '';
-        const d = new Date(dt);
-        if (isNaN(d.getTime())) return '';
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        const hours = String(d.getHours()).padStart(2, '0');
-        const mins = String(d.getMinutes()).padStart(2, '0');
-        return `${year}-${month}-${day}T${hours}:${mins}`;
+      // The closing time staff type is Indian time.
+      function getExpiresAt() {
+        const value = document.getElementById('expiresAt').value;
+        return value ? `${value}:00+05:30` : null;
       }
 
       function populateFormBuilder(form) {
@@ -2878,7 +2872,7 @@
         $('.theme-swatch').removeClass('active').css('box-shadow', '0 0 0 1px #ccc');
         $(`.theme-swatch[data-color="${themeColorVal}"]`).addClass('active').css('box-shadow', `0 0 0 2px ${themeColorVal}`);
         
-        document.getElementById('expiresAt').value = formatDateTimeLocal(form.expiresAt);
+        document.getElementById('expiresAt').value = toInputDateTime(form.expiresAt);
         document.getElementById('maxResponses').value = form.maxResponses || '';
         document.getElementById('closeMessage').value = form.closeMessage || '';
         

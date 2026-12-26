@@ -225,7 +225,7 @@ async function downloadActiveCodes() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Active Codes');
 
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = toInputDate(new Date());
     XLSX.writeFile(wb, `current_active_wifi_codes_${dateStr}.xlsx`);
   } catch (err) {
     console.error('Download error:', err);

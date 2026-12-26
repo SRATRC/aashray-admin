@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // ✅ default dates if missing
   if (!start_date || !end_date) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toInputDate(new Date());
     start_date = today;
     end_date = today;
   }
@@ -168,15 +168,4 @@ function renderUtsavWarning(utsavs) {
 
   el.innerHTML =
     `<b>Note:</b> Meal count for ${parts.join(' | ')}`;
-}
-
-function formatDateDisplay(input) {
-  const d = new Date(input);
-  if (isNaN(d)) return input;
-
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-
-  return `${day}-${month}-${year}`;
 }

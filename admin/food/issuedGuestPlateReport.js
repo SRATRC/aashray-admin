@@ -123,12 +123,6 @@ async function updateIssuedPlate(bookingid, mealType, delta, btn) {
   }
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
 // Alert helpers
 function showSuccessMessage(message) {
   const alertBox = document.getElementById('alertBox');

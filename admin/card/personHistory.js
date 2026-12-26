@@ -198,18 +198,10 @@ function formatType(type) {
   return TYPE_LABELS[type] || type.replace(/_/g, ' ').toUpperCase();
 }
 
-function formatDate(date) {
-  if (!date) return '-';
-  // A booking date is a calendar day: show it as that day in any time zone.
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString();
-  const d = new Date(date);
-  return isNaN(d) ? String(date) : d.toLocaleDateString();
-}
 
 function formatDateRange(start, end) {
-  const a = formatDate(start);
-  const b = formatDate(end);
+  const a = formatDate(start, start || '-');
+  const b = formatDate(end, end || '-');
   return end && b !== a ? `${a} to ${b}` : a;
 }
 

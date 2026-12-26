@@ -3,18 +3,7 @@ let allRooms = [];
 let quickActionBusy = false;
 const collapsedRooms = new Set();
 
-// Date-only strings parse as UTC (ECMA-262); build the day in local time.
-function parseCalendarDay(dateStr) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr));
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateStr);
-}
 
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const d = parseCalendarDay(dateStr);
-  if (isNaN(d.getTime())) return escapeHtml(String(dateStr));
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-}
 
 function todayIST() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });

@@ -83,7 +83,7 @@ function renderFilteredTable() {
           </td>
           <td>${item.center}</td>
           <td>${item.checkin_status}</td>
-          <td>${formatDateTime(item.updatedAt)}</td>
+          <td>${formatDateTime(item.updatedAt, '-')}</td>
           <td>${item.package_name}</td>
           <td>${item.age}</td>
           <td>${item.mobno}</td>
@@ -223,17 +223,6 @@ function triggerExcelDownload(data, fileName, sheetName) {
   downloadExcelFromJSON(data, fileName, sheetName);
 }
 
-function formatDateTime(dateInput) {
-  if (!dateInput) return '-';
-  const dateObj = new Date(dateInput);
-  if (isNaN(dateObj)) return '-';
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
 
 function manualCheckin(cardno, linkElement) {
   const token = sessionStorage.getItem('token');

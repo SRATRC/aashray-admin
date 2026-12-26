@@ -98,6 +98,7 @@
                   <label><input type="checkbox" name="status" value="checkedout" /> Checked-out</label>
                   <label><input type="checkbox" name="status" value="pending checkin" /> Pending Check-in</label>
                   <label><input type="checkbox" name="status" value="waiting" /> Waiting</label>
+                  <label><input type="checkbox" name="status" value="over limit" /> Waiting: Over 9 nights in 30 days</label>
                   <label><input type="checkbox" name="status" value="pending" /> Pending</label>
                   <label><input type="checkbox" name="status" value="cancelled" /> Cancelled By User</label>
                   <label><input type="checkbox" name="status" value="admin cancelled" /> Cancelled By Admin</label>
@@ -243,6 +244,21 @@
 </div>
 
   
+<!-- Approve or reject a stay over the night limit -->
+<div id="longerStayModal" class="modal">
+  <div class="modal-content" style="max-width: 460px;">
+    <div class="modal-header" id="longerStayName"></div>
+    <div id="longerStayDates"></div>
+    <div id="longerStayNights" style="color: #b45309;"></div>
+    <blockquote id="longerStayReason" style="margin: 12px 0; padding: 10px 12px; background: #f8fafc; border-left: 3px solid #204060; white-space: pre-wrap; overflow-wrap: anywhere;"></blockquote>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="longerStayClose">Close</button>
+      <button type="button" class="btn btn-danger" id="longerStayReject">Reject</button>
+      <button type="button" class="btn btn-primary" id="longerStayApprove">Approve</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal for Bulk Status update -->
 <div id="bulkStatusModal" class="modal">
   <div class="modal-content">

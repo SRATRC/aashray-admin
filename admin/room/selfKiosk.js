@@ -248,7 +248,7 @@ async function handleUnified(cardno, fromScan = false) {
         bookerName: activeStay.booker_name || null,
         roomNo: unitNum,
         roomLabel: checkedinRoom ? 'Current Room' : 'Current Flat',
-        message: `You are currently checked in until ${activeStay.checkout}. Have a blessed stay!`,
+        message: `You are currently checked in until ${formatDate(activeStay.checkout, activeStay.checkout)}. Have a blessed stay!`,
         wifiCode,
         autoCloseSeconds: 10,
         doneBtnLabel: 'Done',
@@ -323,7 +323,7 @@ async function handleUnified(cardno, fromScan = false) {
     Kiosk.showResult(
       false,
       'No Check-In for Today',
-      `Welcome, ${guestName}! You have a confirmed reservation starting on ${futurePending.checkin}. Please return on your scheduled check-in date.`
+      `Welcome, ${guestName}! You have a confirmed reservation starting on ${formatDate(futurePending.checkin, futurePending.checkin)}. Please return on your scheduled check-in date.`
     );
     return;
   }

@@ -229,7 +229,7 @@ function renderLinks(links) {
 
     // Column 7: Created Date
     const tdCreated = document.createElement('td');
-    tdCreated.textContent = new Date(link.createdAt).toLocaleDateString();
+    tdCreated.textContent = formatDate(link.createdAt);
     row.appendChild(tdCreated);
 
     // Column 8: Action Buttons

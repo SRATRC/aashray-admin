@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Longer Stays</title>
+
+  <script src="../../style/js/config.js"></script>
+  <script src="../../style/js/common.js"></script>
+  <script src="../../style/js/formatDate.js"></script>
+  <script src="/sessionstorage.js"></script>
+  <script src="/style/js/roleCheck.js"></script>
+  <script>
+    checkRoleAccess(['officeAdmin', 'roomAdmin', 'superAdmin']);
+  </script>
+  <script src="longerStays.js" defer></script>
+
+  <link rel="stylesheet" href="../../style/css/styles.css" />
+</head>
+<body>
+  <div class="header">
+    <div class="container">
+      <div class="logout">
+        <a href="javascript:void(0);" onclick="history.back()">Back</a> |
+        <a href="javascript:void(0);" onclick="goToHome()">Home</a> |
+        <a href="javascript:void(0);" onclick="logout()">Logout</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="middlecontent">
+    <div class="container">
+      <div class="whitesec">
+        <div class="inner-padding">
+          <div class="frm-head">
+            <h1>Longer Stays</h1>
+          </div>
+          <p style="text-align: center; margin-bottom: 24px;">These members can stay more than 9 nights in 30 days without approval.</p>
+
+          <div class="form">
+            <form id="stayForm">
+              <div class="form-group">
+                <label for="mobno">Mobile Number:</label>
+                <input type="tel" id="mobno" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label><input type="checkbox" id="is_permanent" /> Always allowed</label>
+              </div>
+              <div class="form-group" data-dates>
+                <label for="valid_from">First night:</label>
+                <input type="date" id="valid_from" class="form-control" required />
+              </div>
+              <div class="form-group" data-dates>
+                <label for="valid_to">Last night:</label>
+                <input type="date" id="valid_to" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label for="reason">Reason (optional):</label>
+                <input type="text" id="reason" class="form-control" maxlength="255" />
+              </div>
+              <div class="form-group form-submit">
+                <button type="submit" class="btn btn-primary" id="save">Add</button>
+                <button type="button" class="btn btn-secondary" id="cancelEdit" style="display: none;">Cancel</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-bordered">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Mobile No.</th>
+                  <th>Center</th>
+                  <th>Nights</th>
+                  <th>Reason</th>
+                  <th>Added By</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="stayList"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

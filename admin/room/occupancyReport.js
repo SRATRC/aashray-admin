@@ -11,11 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const typeFilter = document.getElementById('roomTypeFilter');
   const statusFilter = document.getElementById('statusFilter');
   
-  // Set default date to today in local timezone format
-  const today = new Date();
-  const offset = today.getTimezoneOffset();
-  const localToday = new Date(today.getTime() - (offset * 60 * 1000));
-  dateInput.value = localToday.toISOString().split('T')[0];
+  dateInput.value = toInputDate(new Date());
 
   fetchOccupancyReport(dateInput.value);
 
@@ -49,9 +45,7 @@ function normalizeDateOnly(dateInput) {
   }
   const d = new Date(dateInput);
   if (isNaN(d.getTime())) return String(dateInput);
-  const offset = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - offset * 60 * 1000);
-  return local.toISOString().split('T')[0];
+  return toInputDate(d);
 }
 
 let latestOccupancyRequest = 0;

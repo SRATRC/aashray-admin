@@ -69,12 +69,12 @@ enhanceTable('reportTable', 'tableSearch');
 
 document.addEventListener('DOMContentLoaded', async function () {
   const today = new Date();
-  const startDate = formatDate(today);
+  const startDate = toInputDate(today);
   document.getElementById('start_date').value = startDate;
 
   const nextWeek = new Date(today);
   nextWeek.setDate(today.getDate() + 7);
-  const endDate = formatDate(nextWeek);
+  const endDate = toInputDate(nextWeek);
   document.getElementById('end_date').value = endDate;
 
   await fetchReport();

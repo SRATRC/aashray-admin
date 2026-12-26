@@ -46,8 +46,8 @@ const populateTable = (transactions) => {
       <td>${tx.bookingid}</td>
       <td>${tx.category}</td>
       <td>${tx.quantity}</td>
-      <td>${tx.checkin}</td>
-      <td>${tx.checkout}</td>
+      <td>${formatDate(tx.checkin, tx.checkin)}</td>
+      <td>${formatDate(tx.checkout, tx.checkout)}</td>
       <td>${tx.amount}</td>
       <td>${tx.discount}</td>
       <td>${tx.description}</td>
@@ -87,8 +87,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const lastWeek = new Date(today);
   lastWeek.setDate(today.getDate() - 6);
 
-  startInput.value = lastWeek.toISOString().split('T')[0];
-  endInput.value = today.toISOString().split('T')[0];
+  startInput.value = toInputDate(lastWeek);
+  endInput.value = toInputDate(today);
 
   // Initial fetch
   filterTransactions();

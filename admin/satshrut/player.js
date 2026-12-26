@@ -132,7 +132,7 @@ function updateTitleForSegment() {
   const s = sessionData;
   if (is17thMorningMode) {
     document.getElementById('pageTitle').textContent =
-      `Satshrut — 17th Morning Sadhana (${s.session_date})`;
+      `Satshrut — 17th Morning Sadhana (${formatDate(s.session_date, s.session_date)})`;
     return;
   }
   if (isBhaktiMode) {
@@ -146,7 +146,7 @@ function updateTitleForSegment() {
     activeNotes = s.notes2;
   }
   document.getElementById('pageTitle').textContent =
-    `Satshrut — ${s.session_date}${activeNotes ? ` (${activeNotes})` : ''}`;
+    `Satshrut — ${formatDate(s.session_date, s.session_date)}${activeNotes ? ` (${activeNotes})` : ''}`;
 }
 
 // ── 17th Morning info population (6-phase sequence) ───────────────────────────
@@ -157,7 +157,7 @@ function populate17thMorningInfo() {
   const s = sessionData;
   updateTitleForSegment();
 
-  document.getElementById('chipDate').textContent = s.session_date;
+  document.getElementById('chipDate').textContent = formatDate(s.session_date, s.session_date);
   const durLabel = document.getElementById('chipVideoDurLabel');
   if (durLabel) durLabel.textContent = 'Total Duration';
   document.getElementById('chipVideoDur').textContent = '...';
@@ -265,7 +265,7 @@ function populateBhaktiInfo() {
   const effDur = Math.round(vidDur / (speed || 1.0));
 
   updateTitleForSegment();
-  document.getElementById('chipDate').textContent = s.session_date;
+  document.getElementById('chipDate').textContent = formatDate(s.session_date, s.session_date);
 
   let timingText = '';
   if (s.video_end_seconds && s.video_end_seconds > (s.video_start_seconds || 0)) {
@@ -313,7 +313,7 @@ function populateSessionInfo() {
   const audioDur = 300;
 
   updateTitleForSegment();
-  document.getElementById('chipDate').textContent = s.session_date;
+  document.getElementById('chipDate').textContent = formatDate(s.session_date, s.session_date);
 
   // Show start - end time range (handles multi-video sessions as well)
   const start1 = s.start_time_display || formatHMS(s.video_start_seconds || 0);

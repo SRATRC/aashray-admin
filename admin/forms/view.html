@@ -9,6 +9,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
     <script src="../../style/js/plugin.js"></script>
     <script src="../../style/js/config.js"></script>
+    <script src="../../style/js/formatDate.js"></script>
 
     <!-- Include FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -1131,7 +1132,7 @@
               }
             }
 
-            const when = data.data.updatedAt ? new Date(data.data.updatedAt).toLocaleString() : '';
+            const when = formatDateTime(data.data.updatedAt);
             const toggle = document.getElementById('saveProgressToggle');
             const wrap = document.getElementById('saveProgressEmailWrap');
             if (toggle) toggle.checked = true;
@@ -1738,24 +1739,14 @@
         if (field.type === 'date' && answerVal) {
           const dateConstraints = field.dateConstraints;
           if (dateConstraints) {
-            const chosenDate = new Date(answerVal);
-            const getLocalDateString = (d) => {
-              const year = d.getFullYear();
-              const month = String(d.getMonth() + 1).padStart(2, '0');
-              const day = String(d.getDate()).padStart(2, '0');
-              return `${year}-${month}-${day}`;
-            };
-            const chosenStr = getLocalDateString(chosenDate);
-            const today = new Date();
-            const todayStr = getLocalDateString(today);
+            const chosenStr = answerVal;
+            const todayStr = getTodayIST();
 
             let minDateStr = null;
             if (dateConstraints.minType === 'today') {
               minDateStr = todayStr;
             } else if (dateConstraints.minType === 'tomorrow') {
-              const tomorrow = new Date();
-              tomorrow.setDate(tomorrow.getDate() + 1);
-              minDateStr = getLocalDateString(tomorrow);
+              minDateStr = getTomorrowIST();
             } else if (dateConstraints.minType === 'fixed' && dateConstraints.minFixed) {
               minDateStr = dateConstraints.minFixed;
             }
@@ -1767,7 +1758,7 @@
             }
 
             if (minDateStr && chosenStr < minDateStr) {
-              const msg = `Date must be on or after ${minDateStr}`;
+              const msg = `Date must be on or after ${formatDate(minDateStr)}`;
               showInlineError(field.id, msg);
               inputs.css('border-color', '#dc3545');
               return { isValid: false, errorMsg: msg };
@@ -1781,22 +1772,15 @@
             }
 
             if (maxDateStr && chosenStr > maxDateStr) {
-              const msg = `Date must be on or before ${maxDateStr}`;
+              const msg = `Date must be on or before ${formatDate(maxDateStr)}`;
               showInlineError(field.id, msg);
               inputs.css('border-color', '#dc3545');
               return { isValid: false, errorMsg: msg };
             }
 
             if (dateConstraints.cutoffHour !== null && dateConstraints.cutoffHour !== undefined) {
-              const now = new Date();
-              const nowStr = getLocalDateString(now);
-              const cutoffDay = new Date(chosenStr);
-              cutoffDay.setDate(cutoffDay.getDate() - 1);
-              const cutoffDayStr = getLocalDateString(cutoffDay);
-
-              const currentHour = now.getHours();
-              if (nowStr > cutoffDayStr || (nowStr === cutoffDayStr && currentHour >= dateConstraints.cutoffHour)) {
-                const msg = `Booking/Selection for ${chosenStr} has closed (Cutoff was ${dateConstraints.cutoffHour}:00 of previous day)`;
+              if (isDatePastCutoff(chosenStr, dateConstraints.cutoffHour)) {
+                const msg = `Booking/Selection for ${formatDate(chosenStr)} has closed (Cutoff was ${dateConstraints.cutoffHour}:00 of previous day)`;
                 showInlineError(field.id, msg);
                 inputs.css('border-color', '#dc3545');
                 return { isValid: false, errorMsg: msg };
@@ -1827,7 +1811,7 @@
         if (match) {
           const day = String(parseInt(match[1], 10)).padStart(2, '0');
           const monthName = match[2].toLowerCase().substring(0, 3);
-          const year = match[3] || new Date().getFullYear();
+          const year = match[3] || getTodayIST().slice(0, 4);
           const months = { jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12' };
           const m = months[monthName];
           if (m) return `${year}-${m}-${day}`;
@@ -1836,7 +1820,11 @@
       }
 
       function getTodayIST() {
-        return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        return toInputDate(new Date());
+      }
+
+      function getTomorrowIST() {
+        return toInputDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
       }
 
       function isDatePastCutoff(targetDateStr, cutoffHour = 20) {
@@ -1994,7 +1982,7 @@
 
       function prefillPreviousResponse(prevData) {
         const prevResponses = prevData.responses || {};
-        const submittedDate = prevData.submittedAt ? new Date(prevData.submittedAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        const submittedDate = formatDate(prevData.submittedAt);
 
         // Show warning banner
         const currentPageIdx = window.currentPageIdx || 0;
@@ -2123,8 +2111,8 @@
               let regHtml = `<span style="color:#28a745; font-weight:700; display:flex; align-items:center; gap:0.3rem;"><i class="fas fa-check-circle"></i> Registered to: ${escapeHtml(data.data.name)} (${escapeHtml(data.data.center || 'Ashram Member')})</span>`;
               if (data.data.package_info) {
                 const pkg = data.data.package_info;
-                const fmtStart = (pkg.start_date || '').split('-').reverse().join('/');
-                const fmtEnd = (pkg.end_date || '').split('-').reverse().join('/');
+                const fmtStart = formatDate(pkg.start_date);
+                const fmtEnd = formatDate(pkg.end_date);
                 regHtml += `
                   <div id="package_info_badge" style="margin-top:0.5rem; padding:0.45rem 0.8rem; background:#e8f8f0; border:1px solid #b8ebd0; border-radius:6px; color:#155724; font-size:0.85rem; font-weight:700; display:flex; align-items:center; gap:0.45rem;">
                     <i class="fas fa-box-open" style="color:#28a745; font-size:1rem;"></i>
@@ -2412,21 +2400,12 @@
           let minAttr = '';
           let maxAttr = '';
           if (field.dateConstraints) {
-            const today = new Date();
-            const getLocalDateString = (d) => {
-              const year = d.getFullYear();
-              const month = String(d.getMonth() + 1).padStart(2, '0');
-              const day = String(d.getDate()).padStart(2, '0');
-              return `${year}-${month}-${day}`;
-            };
-            const todayStr = getLocalDateString(today);
+            const todayStr = getTodayIST();
             let computedMin = null;
             if (field.dateConstraints.minType === 'today') {
               computedMin = todayStr;
             } else if (field.dateConstraints.minType === 'tomorrow') {
-              const tomorrow = new Date();
-              tomorrow.setDate(tomorrow.getDate() + 1);
-              computedMin = getLocalDateString(tomorrow);
+              computedMin = getTomorrowIST();
             } else if (field.dateConstraints.minType === 'fixed' && field.dateConstraints.minFixed) {
               computedMin = field.dateConstraints.minFixed;
             }

@@ -65,12 +65,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         <td>${index + 1}</td>
         <td>${m.CardDb.issuedto}</td>
         <td>${m.CardDb.mobno}</td>
-        <td>${formatDateTime(m.createdAt)}</td>
+        <td>${formatDateTime(m.createdAt, '-')}</td>
         <td>${m.department}</td>
         <td>${m.area_of_work}</td>
         <td>${m.work_detail}</td>
         <td>${m.comments || ''}</td>
-        <td>${formatDateTime(m.closedAt)}</td>
+        <td>${formatDateTime(m.closedAt, '-')}</td>
         <td>
           <a href="updateRequest.html?bookingid=${encodeURIComponent(m.bookingid)}&department=${encodeURIComponent(m.department)}&issuedto=${encodeURIComponent(m.CardDb.issuedto)}&comments=${encodeURIComponent(m.comments || '')}&status=${encodeURIComponent(m.status)}">
             ${m.status}
@@ -88,16 +88,3 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   fetchMaintenance();
 });
-
-// Helper: format date
-function formatDateTime(dateInput) {
-  if (!dateInput) return '-';
-  const dateObj = new Date(dateInput);
-  if (isNaN(dateObj)) return '-';
-  const day = String(dateObj.getDate()).padStart(2, '0');
-  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}

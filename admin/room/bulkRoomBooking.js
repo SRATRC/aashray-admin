@@ -17,23 +17,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function init() {
     const today = new Date();
-    document.getElementById('checkin_date').value = formatDate(today);
+    document.getElementById('checkin_date').value = toInputDate(today);
 
     const nextWeek = new Date(today);
     nextWeek.setDate(today.getDate() + 7);
-    document.getElementById('checkout_date').value = formatDate(nextWeek);
+    document.getElementById('checkout_date').value = toInputDate(nextWeek);
 
     addRowBtn.addEventListener('click', addRow);
     form.addEventListener('submit', onSubmit);
 
     addRow();
-  }
-
-  function formatDate(date) {
-    const yyyy = date.getFullYear();
-    const mm = String(date.getMonth() + 1).padStart(2, '0');
-    const dd = String(date.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
   }
 
   function addRow() {
@@ -81,9 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const born = ymd(card.dob);
     const gender = card.gender || '';
     if (!born) return gender;
-    const today = new Date();
-    const [refYear, refMonth, refDay] =
-      ymd(document.getElementById('checkin_date')?.value) || [today.getFullYear(), today.getMonth() + 1, today.getDate()];
+    const [refYear, refMonth, refDay] = ymd(document.getElementById('checkin_date')?.value) || ymd(toInputDate(new Date()));
     const [y, m, d] = born;
     let age = refYear - y;
     if (refMonth < m || (refMonth === m && refDay < d)) age--;

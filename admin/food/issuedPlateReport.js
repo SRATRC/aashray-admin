@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   function normalizeDate(d) {
     const dt = new Date(d);
-    return dt.toISOString().split('T')[0];
+    return toInputDate(dt);
   }
 
   const today = normalizeDate(new Date());

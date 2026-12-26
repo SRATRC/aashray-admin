@@ -10,7 +10,7 @@ function formatDateForInput(dateInput) {
 
   // If it's a Date object
   if (dateInput instanceof Date) {
-    return dateInput.toISOString().split("T")[0];
+    return toInputDate(dateInput);
   }
 
   console.warn("Unrecognized date format:", dateInput);
@@ -19,7 +19,15 @@ function formatDateForInput(dateInput) {
 
 let roomreports = [];
 
+const isOverLimit = (booking) =>
+  booking.status === 'waiting' && booking.hold_reason === 'ROLLING_WINDOW_LIMIT';
+
+const longerStayLink = (booking) =>
+  `<a href='#' onclick="openLongerStayModal('${booking.bookingid}')">Approve / Reject</a>
+   <div>${escapeHtml(booking.hold_reason_meta?.userReason)}</div>`;
+
 function getAction(booking) {
+  if (isOverLimit(booking)) return longerStayLink(booking);
   if (booking.status === "waiting" || booking.status === "pending") {
     return `<a href='#' onclick="openRoomUpdateModal('${booking.bookingid}')">Update Status</a>`;
   }
@@ -69,6 +77,7 @@ function storeFiltersAndGo(bookingid) {
 }
 
 function getFlatAction(booking) {
+  if (isOverLimit(booking)) return longerStayLink(booking);
   if (booking.status === "waiting" || booking.status === "pending") {
     return `<a href='#' onclick="openFlatUpdateModal('${booking.bookingid}')">Update Status</a>`;
   }
@@ -107,9 +116,6 @@ async function fetchUrl(url) {
     });
 
     const data = await response.json();
-    roomreports = data.data || [];
-    setupDownloadButton();
-
     if (response.ok) {
       await fetchReport();
       showSuccessMessage(data.message);
@@ -144,7 +150,7 @@ async function flat_checkout(bookingid) {
 const HOLD_REASON_LABELS = {
   RC_BLOCKED: { short: 'RC Blocked', long: 'Research Centre Blocked (Manual Block)' },
   ROOM_UNAVAILABLE: { short: 'No Room Available', long: 'No Room Available' },
-  ROLLING_WINDOW_LIMIT: { short: 'Rolling Cap', long: 'Rolling Cap Exceeded' },
+  ROLLING_WINDOW_LIMIT: { short: 'Over 9 nights in 30 days', long: 'Over 9 nights in 30 days' },
   UTSAV_BOUNDARY: { short: 'Event Boundary Date', long: 'Event Boundary Date' },
   MANUAL: { short: 'Manual Waitlist', long: 'Manual Waitlist' }
 };
@@ -168,7 +174,7 @@ function createRoomBookingRow(booking, index) {
     </td>
     <td class="row-number">${index + 1}</td>
     <td>${booking.bookingid}</td>
-    <td>${booking.CardDb.issuedto}</td>
+    <td>${escapeHtml(booking.CardDb.issuedto)}</td>
     <td>${booking.CardDb.mobno}</td>
     <td>${booking.CardDb.center}</td>
     <td>${getEditAction(booking)}</td>
@@ -194,7 +200,7 @@ function createFlatBookingRow(booking, index) {
     </td>
     <td class="row-number">${index + 1}</td>
     <td>${booking.bookingid}</td>
-    <td>${booking.CardDb.issuedto}</td>
+    <td>${escapeHtml(booking.CardDb.issuedto)}</td>
     <td>${booking.CardDb.mobno}</td>
     <td>${booking.CardDb.center}</td>
     <td>${booking.flatno}</td>
@@ -231,7 +237,11 @@ async function fetchReport() {
     end_date: endDate
   });
 
-  checkedValues.forEach((x) => searchParams.append('statuses', x));
+  // "Over 9 nights in 30 days" is a kind of waiting, so ask for waiting and keep only those rows.
+  const onlyOverLimit = checkedValues.includes('over limit') && !checkedValues.includes('waiting');
+  checkedValues
+    .map((x) => (x === 'over limit' ? 'waiting' : x))
+    .forEach((x) => searchParams.append('statuses', x));
 
   const reportUrl = `${CONFIG.basePath}/stay/${reportType}?${searchParams}`;
 
@@ -251,7 +261,7 @@ async function fetchReport() {
       return;
     }
 
-    roomreports = data.data || [];
+    roomreports = data.data.filter((b) => !onlyOverLimit || b.status !== 'waiting' || isOverLimit(b));
     console.log(JSON.stringify(roomreports[0], null, 2));
     setupDownloadButton();
 
@@ -293,8 +303,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   const tomorrow = new Date();
   tomorrow.setDate(today.getDate() + 1);
 
-  startDateInput.value = today.toISOString().split('T')[0];
-  endDateInput.value = tomorrow.toISOString().split('T')[0];
+  startDateInput.value = toInputDate(today);
+  endDateInput.value = toInputDate(tomorrow);
 
   // ✅ Uncheck all statuses first (avoid double-selection)
   document.querySelectorAll('input[name="status"]').forEach(cb => cb.checked = false);
@@ -450,6 +460,10 @@ document.getElementById('roomStatusForm').addEventListener('submit', async funct
     return;
   }
 
+  await updateStatus(bookingid, status, description);
+});
+
+async function updateStatus(bookingid, status, description) {
   const isFlat = roomreports.find(b => b.bookingid === bookingid)?.flatno !== undefined;
   const endpoint = isFlat
     ? `${CONFIG.basePath}/stay/update_flat_booking_status`
@@ -473,6 +487,7 @@ document.getElementById('roomStatusForm').addEventListener('submit', async funct
 
     if (response.ok) {
       document.getElementById('roomUpdateModal').style.display = 'none';
+      document.getElementById('longerStayModal').style.display = 'none';
       showSuccessMessage(result.message || "Booking updated successfully.");
       window.location.reload(); // ✅ filters restore after reload
     } else {
@@ -482,6 +497,42 @@ document.getElementById('roomStatusForm').addEventListener('submit', async funct
     console.error("Update failed:", err);
     showErrorMessage("Error while updating booking.");
   }
+}
+
+// A stay over the night limit needs only a yes or no to the member's reason.
+let longerStayId = null;
+
+function openLongerStayModal(bookingid) {
+  const booking = roomreports.find((b) => b.bookingid === bookingid);
+  if (!booking) {
+    alert('Booking not found.');
+    return;
+  }
+  const meta = booking.hold_reason_meta || {};
+  longerStayId = bookingid;
+  document.getElementById('longerStayName').textContent = booking.CardDb.issuedto;
+  document.getElementById('longerStayDates').textContent =
+    `${formatDate(booking.checkin)} to ${formatDate(booking.checkout)}, ${booking.nights} nights`;
+  document.getElementById('longerStayNights').textContent = meta.windowNights
+    ? `${meta.windowNights} nights in 30 days (limit ${meta.limit})`
+    : '';
+  document.getElementById('longerStayReason').textContent = meta.userReason || 'No reason given';
+  document.getElementById('longerStayModal').style.display = 'block';
+}
+
+async function answerLongerStay(status) {
+  const buttons = document.querySelectorAll('#longerStayModal button');
+  buttons.forEach((b) => (b.disabled = true));
+  await updateStatus(longerStayId, status);
+  buttons.forEach((b) => (b.disabled = false));
+}
+
+document.getElementById('longerStayClose').addEventListener('click', () => {
+  document.getElementById('longerStayModal').style.display = 'none';
+});
+document.getElementById('longerStayApprove').addEventListener('click', () => answerLongerStay('pending'));
+document.getElementById('longerStayReject').addEventListener('click', () => {
+  if (confirm('Reject this stay? The booking will be cancelled.')) answerLongerStay('admin cancelled');
 });
 
 
