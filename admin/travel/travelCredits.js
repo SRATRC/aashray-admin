@@ -385,7 +385,7 @@ function exportMainToCSV(dept) {
     `"${(item.res_status || '').replace(/"/g, '""')}"`,
     Number(item.creditBalance || item.travelCredit || 0)
   ]);
-  downloadCSV([headers, ...rows], `${dept}_credits_active_${new Date().toISOString().slice(0, 10)}.csv`);
+  downloadCSV([headers, ...rows], `${dept}_credits_active_${toInputDate(new Date())}.csv`);
 }
 
 function exportLedgerToCSV(dept) {
@@ -429,7 +429,7 @@ function exportLedgerToCSV(dept) {
     ['Total Credits Redeemed', currentTotalUsed],
     ['Net Remaining Balance', Number(card.currentBalance || 0)]
   ];
-  downloadCSV([...meta, headers, ...rows, ...summary], `${dept}_ledger_${card.cardno || 'member'}_${new Date().toISOString().slice(0, 10)}.csv`);
+  downloadCSV([...meta, headers, ...rows, ...summary], `${dept}_ledger_${card.cardno || 'member'}_${toInputDate(new Date())}.csv`);
 }
 
 function downloadCSV(rows, filename) {

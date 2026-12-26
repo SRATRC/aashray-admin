@@ -122,7 +122,7 @@ async function checkStatus(isManualClick = false) {
     }
 
     // 2. Update Timestamp
-    const dateStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const dateStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
     lastUpdated.textContent = `Last checked: ${dateStr}`;
 
   } catch (err) {
@@ -293,9 +293,8 @@ function populateShibirTable(shibirs) {
     return;
   }
 
-  // Start of current month in local time
-  const now = new Date();
-  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  // Start of the current month in India
+  const currentMonthStart = Date.parse(`${toInputDate(new Date()).slice(0, 7)}-01`);
 
   // Separate into upcoming/current month onwards vs past
   const currentAndUpcoming = [];

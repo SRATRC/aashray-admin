@@ -57,8 +57,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   const tomorrow = new Date();
   tomorrow.setDate(today.getDate() + 1);
 
-  document.getElementById('start_date').value = today.toISOString().split('T')[0];
-  document.getElementById('end_date').value = tomorrow.toISOString().split('T')[0];
+  document.getElementById('start_date').value = toInputDate(today);
+  document.getElementById('end_date').value = toInputDate(tomorrow);
   document.getElementById(
     'openBusSummaryModal'
   ).addEventListener(

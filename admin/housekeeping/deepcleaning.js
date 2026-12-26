@@ -45,19 +45,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
     }
 
-    const lastDate = new Date(lastCleaned);
-    const dueDate = new Date(lastDate);
-    dueDate.setDate(dueDate.getDate() + intervalDays);
-
-    const today = new Date();
-    // Reset hours to compare dates accurately
-    today.setHours(0, 0, 0, 0);
-    dueDate.setHours(0, 0, 0, 0);
-
-    const diffTime = dueDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    const nextDueStr = formatDate(dueDate);
+    const day = 24 * 60 * 60 * 1000;
+    const dueTime = Date.parse(toInputDate(lastCleaned)) + intervalDays * day;
+    const diffDays = Math.round((dueTime - Date.parse(toInputDate(new Date()))) / day);
+    const nextDueStr = formatDate(new Date(dueTime));
 
     let statusClass = 'status-cleaned';
     let statusText = 'Cleaned';
@@ -327,7 +318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     if (typeof downloadExcelFromJSON === 'function') {
-      downloadExcelFromJSON(exportData, `deep_cleaning_report_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Housekeeping', colOrder, labels);
+      downloadExcelFromJSON(exportData, `deep_cleaning_report_${toInputDate(new Date())}.xlsx`, 'Housekeeping', colOrder, labels);
     } else {
       alert('Excel export utility is not loaded.');
     }

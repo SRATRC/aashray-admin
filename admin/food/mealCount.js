@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // ✅ default dates if missing
   if (!start_date || !end_date) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toInputDate(new Date());
     start_date = today;
     end_date = today;
   }

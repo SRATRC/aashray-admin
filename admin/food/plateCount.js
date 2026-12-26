@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Use ?date= param if provided (e.g. from food report edit link), else default to today
   const urlDate = new URLSearchParams(window.location.search).get('date');
-  const today = new Date().toISOString().split('T')[0];
+  const today = toInputDate(new Date());
   dateInput.value = urlDate || today;
 
   // Fetch existing counts whenever date changes

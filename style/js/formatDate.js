@@ -1,6 +1,6 @@
 // The one place that turns a date into text for staff to read:
 // "10 Mar 2027" and "10 Mar 2027, 2:05 PM", always in Indian time.
-// For date inputs (YYYY-MM-DD) use toInputDate in custom.js.
+// Also the values for date boxes, in Indian time.
 
 // Returns the Indian date and time in the UTC fields of a Date, or null.
 function readDate(input) {
@@ -39,4 +39,16 @@ function formatDateTime(input, fallback = '') {
   const hour = date.at.getUTCHours();
   const minute = String(date.at.getUTCMinutes()).padStart(2, '0');
   return `${formatDate(input)}, ${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+// YYYY-MM-DD for <input type="date">. toInputDate(new Date()) is today in India.
+function toInputDate(input) {
+  const date = readDate(input);
+  return date ? date.at.toISOString().slice(0, 10) : '';
+}
+
+// YYYY-MM-DDTHH:MM for <input type="datetime-local">.
+function toInputDateTime(input) {
+  const date = readDate(input);
+  return date ? date.at.toISOString().slice(0, 16) : '';
 }

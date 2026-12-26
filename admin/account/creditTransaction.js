@@ -89,8 +89,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const lastWeek = new Date(today);
   lastWeek.setDate(today.getDate() - 6);
 
-  startInput.value = lastWeek.toISOString().split('T')[0];
-  endInput.value = today.toISOString().split('T')[0];
+  startInput.value = toInputDate(lastWeek);
+  endInput.value = toInputDate(today);
 
   // Initial fetch
   filterTransactions();

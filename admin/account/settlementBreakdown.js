@@ -19,8 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const today = new Date();
     const sevenDaysAgo = new Date(today);
     sevenDaysAgo.setDate(today.getDate() - 6);
-    startDateInput.value = sevenDaysAgo.toISOString().split('T')[0];
-    endDateInput.value = today.toISOString().split('T')[0];
+    startDateInput.value = toInputDate(sevenDaysAgo);
+    endDateInput.value = toInputDate(today);
   };
 
   const setInitialMessage = () => {

@@ -1739,24 +1739,14 @@
         if (field.type === 'date' && answerVal) {
           const dateConstraints = field.dateConstraints;
           if (dateConstraints) {
-            const chosenDate = new Date(answerVal);
-            const getLocalDateString = (d) => {
-              const year = d.getFullYear();
-              const month = String(d.getMonth() + 1).padStart(2, '0');
-              const day = String(d.getDate()).padStart(2, '0');
-              return `${year}-${month}-${day}`;
-            };
-            const chosenStr = getLocalDateString(chosenDate);
-            const today = new Date();
-            const todayStr = getLocalDateString(today);
+            const chosenStr = answerVal;
+            const todayStr = getTodayIST();
 
             let minDateStr = null;
             if (dateConstraints.minType === 'today') {
               minDateStr = todayStr;
             } else if (dateConstraints.minType === 'tomorrow') {
-              const tomorrow = new Date();
-              tomorrow.setDate(tomorrow.getDate() + 1);
-              minDateStr = getLocalDateString(tomorrow);
+              minDateStr = getTomorrowIST();
             } else if (dateConstraints.minType === 'fixed' && dateConstraints.minFixed) {
               minDateStr = dateConstraints.minFixed;
             }
@@ -1789,14 +1779,7 @@
             }
 
             if (dateConstraints.cutoffHour !== null && dateConstraints.cutoffHour !== undefined) {
-              const now = new Date();
-              const nowStr = getLocalDateString(now);
-              const cutoffDay = new Date(chosenStr);
-              cutoffDay.setDate(cutoffDay.getDate() - 1);
-              const cutoffDayStr = getLocalDateString(cutoffDay);
-
-              const currentHour = now.getHours();
-              if (nowStr > cutoffDayStr || (nowStr === cutoffDayStr && currentHour >= dateConstraints.cutoffHour)) {
+              if (isDatePastCutoff(chosenStr, dateConstraints.cutoffHour)) {
                 const msg = `Booking/Selection for ${formatDate(chosenStr)} has closed (Cutoff was ${dateConstraints.cutoffHour}:00 of previous day)`;
                 showInlineError(field.id, msg);
                 inputs.css('border-color', '#dc3545');
@@ -1828,7 +1811,7 @@
         if (match) {
           const day = String(parseInt(match[1], 10)).padStart(2, '0');
           const monthName = match[2].toLowerCase().substring(0, 3);
-          const year = match[3] || new Date().getFullYear();
+          const year = match[3] || getTodayIST().slice(0, 4);
           const months = { jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12' };
           const m = months[monthName];
           if (m) return `${year}-${m}-${day}`;
@@ -1837,7 +1820,11 @@
       }
 
       function getTodayIST() {
-        return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        return toInputDate(new Date());
+      }
+
+      function getTomorrowIST() {
+        return toInputDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
       }
 
       function isDatePastCutoff(targetDateStr, cutoffHour = 20) {
@@ -2413,21 +2400,12 @@
           let minAttr = '';
           let maxAttr = '';
           if (field.dateConstraints) {
-            const today = new Date();
-            const getLocalDateString = (d) => {
-              const year = d.getFullYear();
-              const month = String(d.getMonth() + 1).padStart(2, '0');
-              const day = String(d.getDate()).padStart(2, '0');
-              return `${year}-${month}-${day}`;
-            };
-            const todayStr = getLocalDateString(today);
+            const todayStr = getTodayIST();
             let computedMin = null;
             if (field.dateConstraints.minType === 'today') {
               computedMin = todayStr;
             } else if (field.dateConstraints.minType === 'tomorrow') {
-              const tomorrow = new Date();
-              tomorrow.setDate(tomorrow.getDate() + 1);
-              computedMin = getLocalDateString(tomorrow);
+              computedMin = getTomorrowIST();
             } else if (field.dateConstraints.minType === 'fixed' && field.dateConstraints.minFixed) {
               computedMin = field.dateConstraints.minFixed;
             }

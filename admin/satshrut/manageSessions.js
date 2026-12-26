@@ -57,8 +57,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-let calYear  = new Date().getFullYear();
-let calMonth = new Date().getMonth(); // 0-indexed
+let calYear  = Number(toInputDate(new Date()).slice(0, 4));
+let calMonth = Number(toInputDate(new Date()).slice(5, 7)) - 1; // 0-indexed
 let sessionsMap  = {}; // { 'YYYY-MM-DD': enriched session object }
 let allSessions  = []; // full list sorted by date DESC (for auto-fill)
 let editingId    = null;
@@ -296,7 +296,7 @@ async function loadMonthSessions() {
 function renderCalendar() {
   document.getElementById('calTitle').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = toInputDate(new Date());
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const firstDayOffset = getDayOfWeekMonBased(
     `${calYear}-${String(calMonth + 1).padStart(2, '0')}-01`
@@ -430,7 +430,7 @@ function handleDayClick(dateStr) {
 // ── CREATE modal ──────────────────────────────────────────────────────────
 
 function openCreateModalManual(dateStr) {
-  const targetDate = dateStr || new Date().toISOString().split('T')[0];
+  const targetDate = dateStr || toInputDate(new Date());
   const jsDay = new Date(targetDate + 'T12:00:00Z').getDay();
   openCreateModal(targetDate, NO_SESSION_DAYS.includes(jsDay));
 }
@@ -906,7 +906,7 @@ function openMoveModal(defaultSourceDate) {
   const alertEl = document.getElementById('moveAlert');
   alertEl.style.display = 'none';
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toInputDate(new Date());
   sourceInput.value = defaultSourceDate || todayStr;
   targetInput.value = '';
   document.querySelector('input[name="moveMode"][value="move"]').checked = true;
@@ -982,7 +982,7 @@ function openShiftModal(defaultFromDate) {
   const alertEl = document.getElementById('shiftAlert');
   alertEl.style.display = 'none';
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toInputDate(new Date());
   fromInput.value = defaultFromDate || todayStr;
   document.querySelector('input[name="shiftDirection"][value="forward"]').checked = true;
 
@@ -1500,10 +1500,9 @@ function downloadSampleCSV() {
 
   while (count < 5) {
     d.setDate(d.getDate() + 1);
-    const day = d.getDay(); // 0=Sun,1=Mon,...,4=Thu
-    if (NO_SESSION_DAYS.includes(day)) continue;
+    const dateStr = toInputDate(d);
+    if (isNoSessionDayStr(dateStr)) continue;
 
-    const dateStr = d.toISOString().split('T')[0];
     const video1Url = 'https://youtu.be/GioGmSUdAIQ';
     const start1 = `00:${String(count * 5).padStart(2,'0')}:00`;
     const end1   = `00:${String(count * 5 + 15).padStart(2,'0')}:00`;

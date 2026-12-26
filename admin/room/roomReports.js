@@ -10,7 +10,7 @@ function formatDateForInput(dateInput) {
 
   // If it's a Date object
   if (dateInput instanceof Date) {
-    return dateInput.toISOString().split("T")[0];
+    return toInputDate(dateInput);
   }
 
   console.warn("Unrecognized date format:", dateInput);
@@ -293,8 +293,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   const tomorrow = new Date();
   tomorrow.setDate(today.getDate() + 1);
 
-  startDateInput.value = today.toISOString().split('T')[0];
-  endDateInput.value = tomorrow.toISOString().split('T')[0];
+  startDateInput.value = toInputDate(today);
+  endDateInput.value = toInputDate(tomorrow);
 
   // ✅ Uncheck all statuses first (avoid double-selection)
   document.querySelectorAll('input[name="status"]').forEach(cb => cb.checked = false);

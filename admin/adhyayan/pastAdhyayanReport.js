@@ -98,15 +98,13 @@ document.addEventListener('DOMContentLoaded', () => {
     btnRestoreSessions.style.display = 'none';
   }
 
-  // Set default dates for custom inputs using local date parts (avoids UTC offset shifts in IST)
+  // Set default dates for custom inputs in Indian time
   const today = new Date();
   const threeMonthsAgo = new Date();
   threeMonthsAgo.setMonth(today.getMonth() - 3);
 
-  const formatDateYMD = (d) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  customEndDate.value = formatDateYMD(today);
-  customStartDate.value = formatDateYMD(threeMonthsAgo);
+  customEndDate.value = toInputDate(today);
+  customStartDate.value = toInputDate(threeMonthsAgo);
 
   // Helper for auth headers (strictly sessionStorage per codebase convention)
   function getAuthHeaders() {

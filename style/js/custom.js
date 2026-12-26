@@ -46,12 +46,6 @@ $(window).resize(function() {
 });
 
 
-// YYYY-MM-DD in Indian time, for <input type="date">. To show a date, use formatDate.js.
-function toInputDate(date) {
-  const IST = 5.5 * 60 * 60 * 1000;
-  return new Date(date.getTime() + IST).toISOString().slice(0, 10);
-}
-
 function equalHeight(group) {
 	 var tallest = 0;
 	 group.each(function() {

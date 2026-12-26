@@ -560,7 +560,7 @@ async function submitRouterExport() {
     const blob = await res.blob();
     const link = document.createElement('a');
     link.href = window.URL.createObjectURL(blob);
-    link.download = `wifi_portal_accounts_${type}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    link.download = `wifi_portal_accounts_${type}_${toInputDate(new Date())}.xlsx`;
     link.click();
     closeRouterExportModal();
   } catch (err) {

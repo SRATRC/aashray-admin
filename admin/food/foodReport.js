@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // DEFAULT ONLY IF PARAMS ARE MISSING
   if (!start_date || !end_date) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toInputDate(new Date());
     start_date = today;
     end_date = today;
 
@@ -401,7 +401,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   if (btnToday) {
     btnToday.addEventListener('click', () => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toInputDate(new Date());
       const ignoreEvt = document.getElementById('ignoreEvents').checked;
       const params = new URLSearchParams({ start_date: today, end_date: today });
       if (ignoreEvt) params.set('ignore_events', 'true');
@@ -413,7 +413,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     btnYesterday.addEventListener('click', () => {
       const d = new Date();
       d.setDate(d.getDate() - 1);
-      const yesterday = d.toISOString().split('T')[0];
+      const yesterday = toInputDate(d);
       const ignoreEvt = document.getElementById('ignoreEvents').checked;
       const params = new URLSearchParams({ start_date: yesterday, end_date: yesterday });
       if (ignoreEvt) params.set('ignore_events', 'true');
