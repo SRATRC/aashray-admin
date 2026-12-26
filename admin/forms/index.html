@@ -8,6 +8,7 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
     <script src="../../style/js/plugin.js"></script>
     <script src="../../style/js/config.js"></script>
+    <script src="../../style/js/formatDate.js"></script>
     <script src="../../sessionstorage.js"></script>
     <script src="../../style/js/roleCheck.js"></script>
     <script>
@@ -308,7 +309,7 @@
               </span>
             </td>
             <td><span class="response-count">${form.dataValues?.responseCount ?? form.responseCount ?? 0}</span></td>
-            <td>${new Date(form.createdAt).toLocaleDateString()}</td>
+            <td>${formatDate(form.createdAt)}</td>
             <td>
               <div class="actions-cell">
                 <a href="view.html?id=${form.id}" target="_blank" class="btn btn-sm" title="Preview form" style="background-color: #204060; color: white; display: inline-flex; align-items: center; gap: 0.3rem;"><i class="fas fa-eye"></i> Preview</a>

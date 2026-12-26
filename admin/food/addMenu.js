@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const addMenuForm = document.getElementById('addMenuForm');
   
   // Set default date to today's date
-  const today = new Date().toISOString().split('T')[0]; // Format date as YYYY-MM-DD
+  const today = toInputDate(new Date()); // Format date as YYYY-MM-DD
   document.getElementById('date').value = today;
 
   addMenuForm.addEventListener('submit', async function (event) {

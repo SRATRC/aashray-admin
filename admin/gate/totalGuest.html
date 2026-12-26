@@ -16,6 +16,7 @@
   <script src="../../style/js/clockpicker.js"></script>
   <script src="../../style/js/custom.js"></script>
   <script src="../../style/js/config.js"></script>
+  <script src="../../style/js/formatDate.js"></script>
   <script src="/sessionstorage.js"></script>
   <script src="totalGuest.js"></script>
   <script src="../../style/js/tableSortFilter.js" defer></script>
@@ -138,7 +139,7 @@
             const row = document.createElement('tr');
             row.innerHTML = `
               <td>${entry.status}</td>
-              <td>${formatDateTime(entry.createdAt)}</td>
+              <td>${formatDateTime(entry.createdAt, '-')}</td>
               <td>${entry.updatedBy || '-'}</td>
             `;
             historyTableBody.appendChild(row);

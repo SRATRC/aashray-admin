@@ -318,7 +318,7 @@ async function openLedgerModal(cardno) {
       rowsHtml += `
         <tr>
           <td style="text-align: center; color: #64748b; padding: 10px 4px;">${idx + 1}</td>
-          <td style="padding: 10px 6px; font-size: 12px; white-space: nowrap;">${new Date(tx.date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td style="padding: 10px 6px; font-size: 12px; white-space: nowrap;">${formatDateTime(tx.date, '-')}</td>
           <td style="font-family: monospace; font-size: 11px; padding: 10px 6px;">${bookingCell}</td>
           <td style="font-family: monospace; font-size: 11px; padding: 10px 6px;">${orderCell}</td>
           <td style="text-align: center; padding: 10px 4px;">${typeBadge}</td>
@@ -385,7 +385,7 @@ function exportMainToCSV(dept) {
     `"${(item.res_status || '').replace(/"/g, '""')}"`,
     Number(item.creditBalance || item.roomCredit || 0)
   ]);
-  downloadCSV([headers, ...rows], `${dept}_credits_active_${new Date().toISOString().slice(0, 10)}.csv`);
+  downloadCSV([headers, ...rows], `${dept}_credits_active_${toInputDate(new Date())}.csv`);
 }
 
 function exportLedgerToCSV(dept) {
@@ -401,7 +401,7 @@ function exportLedgerToCSV(dept) {
     ['Mobile Number', `"${card.mobno || ''}"`],
     ['Center', `"${(card.center || '').replace(/"/g, '""')}"`],
     ['Current Balance', Number(card.currentBalance || 0)],
-    ['Generated On', `"${new Date().toLocaleString()}"`],
+    ['Generated On', `"${formatDateTime(new Date())}"`],
     []
   ];
   const headers = ['#', 'Date & Time', 'Booking ID', 'Order ID', 'Type', 'Credit (+/-)', 'Amount Paid Online', 'Total Booking Value', 'Balance'];
@@ -413,7 +413,7 @@ function exportLedgerToCSV(dept) {
     const totalVal = isCredit ? creditAmt : (usedCredits + paidAmt);
     return [
       idx + 1,
-      `"${new Date(tx.date).toLocaleString()}"`,
+      `"${formatDateTime(tx.date, '-')}"`,
       `"${tx.bookingid || '-'}"`,
       `"${tx.razorpay_order_id || '-'}"`,
       isCredit ? 'Added' : 'Used',
@@ -429,7 +429,7 @@ function exportLedgerToCSV(dept) {
     ['Total Credits Redeemed', currentTotalUsed],
     ['Net Remaining Balance', Number(card.currentBalance || 0)]
   ];
-  downloadCSV([...meta, headers, ...rows, ...summary], `${dept}_ledger_${card.cardno || 'member'}_${new Date().toISOString().slice(0, 10)}.csv`);
+  downloadCSV([...meta, headers, ...rows, ...summary], `${dept}_ledger_${card.cardno || 'member'}_${toInputDate(new Date())}.csv`);
 }
 
 function downloadCSV(rows, filename) {
@@ -486,11 +486,11 @@ window.showBookingDetailsModal = function (txIndex) {
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Check-In</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${bd.checkin ? esc(new Date(bd.checkin).toLocaleDateString()) : '-'}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${formatDate(bd.checkin, '-')}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Check-Out</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${bd.checkout ? esc(new Date(bd.checkout).toLocaleDateString()) : '-'}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${formatDate(bd.checkout, '-')}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Total Nights</div>
@@ -511,7 +511,7 @@ window.showBookingDetailsModal = function (txIndex) {
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Travel Date</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(bd.date || '-')}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(formatDate(bd.date, bd.date || '-'))}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Travel Type</div>
@@ -540,7 +540,7 @@ window.showBookingDetailsModal = function (txIndex) {
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Arrival Date</div>
-            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(bd.arrival || '-')}</div>
+            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">${esc(formatDate(bd.arrival, bd.arrival || '-'))}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Room Assigned</div>

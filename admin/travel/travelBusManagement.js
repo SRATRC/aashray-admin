@@ -592,7 +592,7 @@ function renderBusTable() {
       </td>
 
       <td>
-        ${bus.event_date || ''}
+        ${formatDate(bus.event_date, bus.event_date)}
       </td>
 
       <td>

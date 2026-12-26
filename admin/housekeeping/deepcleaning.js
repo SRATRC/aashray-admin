@@ -45,43 +45,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
     }
 
-    const lastDate = new Date(lastCleaned);
-    const dueDate = new Date(lastDate);
-    dueDate.setDate(dueDate.getDate() + intervalDays);
-
-    const today = new Date();
-    // Reset hours to compare dates accurately
-    today.setHours(0, 0, 0, 0);
-    dueDate.setHours(0, 0, 0, 0);
-
-    const diffTime = dueDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    let nextDueStr = '';
-    try {
-      const istOptions = {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      };
-      const formatter = new Intl.DateTimeFormat('en-IN', istOptions);
-      const parts = formatter.formatToParts(dueDate);
-      
-      let day, month, year;
-      parts.forEach(p => {
-        if (p.type === 'day') day = p.value;
-        if (p.type === 'month') month = p.value;
-        if (p.type === 'year') year = p.value;
-      });
-      
-      nextDueStr = `${day}-${month}-${year}`;
-    } catch (e) {
-      const dayStr = dueDate.getDate().toString().padStart(2, '0');
-      const monthStr = (dueDate.getMonth() + 1).toString().padStart(2, '0');
-      const yearStr = dueDate.getFullYear();
-      nextDueStr = `${dayStr}-${monthStr}-${yearStr}`;
-    }
+    const day = 24 * 60 * 60 * 1000;
+    const dueTime = Date.parse(toInputDate(lastCleaned)) + intervalDays * day;
+    const diffDays = Math.round((dueTime - Date.parse(toInputDate(new Date()))) / day);
+    const nextDueStr = formatDate(new Date(dueTime));
 
     let statusClass = 'status-cleaned';
     let statusText = 'Cleaned';
@@ -138,37 +105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       row.className = info.statusClass;
 
       // Format last cleaned date with time in IST
-      let lastCleanedFormatted = '-';
-      if (item.last_deep_cleaning) {
-        const d = new Date(item.last_deep_cleaning);
-        try {
-          const istOptions = {
-            timeZone: 'Asia/Kolkata',
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-          };
-          const formatter = new Intl.DateTimeFormat('en-IN', istOptions);
-          const parts = formatter.formatToParts(d);
-          
-          let day, month, year, hour, minute;
-          parts.forEach(p => {
-            if (p.type === 'day') day = p.value;
-            if (p.type === 'month') month = p.value;
-            if (p.type === 'year') year = p.value;
-            if (p.type === 'hour') hour = p.value;
-            if (p.type === 'minute') minute = p.value;
-          });
-          
-          lastCleanedFormatted = `${day}-${month}-${year} ${hour}:${minute}`;
-        } catch (e) {
-          console.error('Error formatting date in IST:', e);
-          lastCleanedFormatted = `${d.getDate().toString().padStart(2, '0')}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getFullYear()}`;
-        }
-      }
+      const lastCleanedFormatted = formatDateTime(item.last_deep_cleaning, '-');
 
       // Format owners text
       const owners = Array.isArray(item.owners) ? item.owners : [];
@@ -313,32 +250,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     flat.deep_cleaning_history.forEach(log => {
       const row = document.createElement('tr');
-      const dateObj = new Date(log.cleaned_at);
-      let dateStr = '-';
-      try {
-        const istOptions = {
-          timeZone: 'Asia/Kolkata',
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        };
-        const formatter = new Intl.DateTimeFormat('en-IN', istOptions);
-        const parts = formatter.formatToParts(dateObj);
-        let day, month, year, hour, minute;
-        parts.forEach(p => {
-          if (p.type === 'day') day = p.value;
-          if (p.type === 'month') month = p.value;
-          if (p.type === 'year') year = p.value;
-          if (p.type === 'hour') hour = p.value;
-          if (p.type === 'minute') minute = p.value;
-        });
-        dateStr = `${day}-${month}-${year} ${hour}:${minute}`;
-      } catch (e) {
-        dateStr = dateObj.toLocaleString();
-      }
+      const dateStr = formatDateTime(log.cleaned_at, '-');
 
       row.innerHTML = `
         <td>${dateStr}</td>
@@ -379,34 +291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const exportData = filtered.map(item => {
       const info = calculateCleaningInfo(item.last_deep_cleaning, item.deep_cleaning_interval);
-      let lastCleanedFormatted = '-';
-      if (item.last_deep_cleaning) {
-        const d = new Date(item.last_deep_cleaning);
-        try {
-          const istOptions = {
-            timeZone: 'Asia/Kolkata',
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-          };
-          const formatter = new Intl.DateTimeFormat('en-IN', istOptions);
-          const parts = formatter.formatToParts(d);
-          let day, month, year, hour, minute;
-          parts.forEach(p => {
-            if (p.type === 'day') day = p.value;
-            if (p.type === 'month') month = p.value;
-            if (p.type === 'year') year = p.value;
-            if (p.type === 'hour') hour = p.value;
-            if (p.type === 'minute') minute = p.value;
-          });
-          lastCleanedFormatted = `${day}-${month}-${year} ${hour}:${minute}`;
-        } catch (e) {
-          lastCleanedFormatted = d.toLocaleString();
-        }
-      }
+      const lastCleanedFormatted = formatDateTime(item.last_deep_cleaning, '-');
 
       const ownersList = item.owners.map(o => `${o.issuedto || 'Owner'} (${o.mobno || '-'})`).join(', ');
 
@@ -433,7 +318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     if (typeof downloadExcelFromJSON === 'function') {
-      downloadExcelFromJSON(exportData, `deep_cleaning_report_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Housekeeping', colOrder, labels);
+      downloadExcelFromJSON(exportData, `deep_cleaning_report_${toInputDate(new Date())}.xlsx`, 'Housekeeping', colOrder, labels);
     } else {
       alert('Excel export utility is not loaded.');
     }

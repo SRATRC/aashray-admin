@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   let configLoaded = false;
   let seventeenthMonthlyMap = {};
-  let currentMonthKey = new Date().toISOString().substring(0, 7); // 'YYYY-MM'
+  let currentMonthKey = toInputDate(new Date()).slice(0, 7); // 'YYYY-MM'
 
   if (monthSelect) {
     monthSelect.value = currentMonthKey;
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         clip1_youtube_url: document.getElementById('seventeenth_clip1_url').value.trim(),
         clip2_youtube_url: document.getElementById('seventeenth_clip2_url').value.trim()
       };
-      currentMonthKey = monthSelect.value || new Date().toISOString().substring(0, 7);
+      currentMonthKey = monthSelect.value || toInputDate(new Date()).slice(0, 7);
       populateMonthlyFields(currentMonthKey);
     });
   }

@@ -19,8 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const today = new Date();
     const sevenDaysAgo = new Date(today);
     sevenDaysAgo.setDate(today.getDate() - 6);
-    startDateInput.value = sevenDaysAgo.toISOString().split('T')[0];
-    endDateInput.value = today.toISOString().split('T')[0];
+    startDateInput.value = toInputDate(sevenDaysAgo);
+    endDateInput.value = toInputDate(today);
   };
 
   const setInitialMessage = () => {
@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td style="text-align:center;">${item.fees}</td>
         <td style="text-align:center;">${item.tax}</td>
         <td style="text-align:center;">${item.utr}</td>
-        <td style="text-align:center;">${formatDateTime(item.cerated_at)}</td>
+        <td style="text-align:center;">${formatDateTime(item.cerated_at, '-')}</td>
       `;
       settlementListElement.appendChild(row);
     });
@@ -244,12 +244,12 @@ document.addEventListener('DOMContentLoaded', () => {
                           <td>${txn.bookingid}</td>
                           <td>${txn.category}</td>
                           <td>${txn.quantity ?? ''}</td>
-                          <td>${txn.checkin}</td>
-                          <td>${txn.checkout}</td>
+                          <td>${formatDate(txn.checkin, txn.checkin)}</td>
+                          <td>${formatDate(txn.checkout, txn.checkout)}</td>
                           <td>${txn.shibir_comments}</td>
                           <td>${txn.utsav_id}</td>
                           <td>${txn.amount}</td>
-                          <td>${formatDateTime(txn.settlementDate)}</td>
+                          <td>${formatDateTime(txn.settlementDate, '-')}</td>
                           <td>${txn.settlement_id}</td>
                           <td>${txn.description}</td>
                           <td>${txn.status}</td>
@@ -282,23 +282,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  function formatDateTime(input) {
-    if (!input) return '-';
-    try {
-      const d = new Date(input);
-      return d.toLocaleString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      }).replace(',', '');
-    } catch {
-      return '-';
-    }
-  }
 
   // exportFullReportWithTransactions() remains unchanged
   async function exportFullReportWithTransactions() {

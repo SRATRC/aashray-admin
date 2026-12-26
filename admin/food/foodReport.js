@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // DEFAULT ONLY IF PARAMS ARE MISSING
   if (!start_date || !end_date) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toInputDate(new Date());
     start_date = today;
     end_date = today;
 
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reportTitle = document.getElementById('reportTitle');
   const eventNote = ignore_events ? ' <span style="font-size:0.75em; color:#c0392b; font-weight:600;">(excl. events)</span>' : '';
-  reportTitle.innerHTML = `<b><u>Food Report ${escapeHtml(formatDate(start_date))} - ${escapeHtml(formatDate(end_date))}</u></b>${eventNote}`;
+  reportTitle.innerHTML = `<b><u>Food Report ${escapeHtml(formatDate(start_date, start_date))} - ${escapeHtml(formatDate(end_date, end_date))}</u></b>${eventNote}`;
 
   resetAlert();
 
@@ -401,7 +401,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   if (btnToday) {
     btnToday.addEventListener('click', () => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toInputDate(new Date());
       const ignoreEvt = document.getElementById('ignoreEvents').checked;
       const params = new URLSearchParams({ start_date: today, end_date: today });
       if (ignoreEvt) params.set('ignore_events', 'true');
@@ -413,7 +413,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     btnYesterday.addEventListener('click', () => {
       const d = new Date();
       d.setDate(d.getDate() - 1);
-      const yesterday = d.toISOString().split('T')[0];
+      const yesterday = toInputDate(d);
       const ignoreEvt = document.getElementById('ignoreEvents').checked;
       const params = new URLSearchParams({ start_date: yesterday, end_date: yesterday });
       if (ignoreEvt) params.set('ignore_events', 'true');
@@ -423,10 +423,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 });
 
-function formatDate(input) {
-  const date = new Date(input);
-  return isNaN(date) ? input : date.toLocaleDateString('en-GB');
-}
 
 function downloadCSV() {
   if (!_reportData.length) return;

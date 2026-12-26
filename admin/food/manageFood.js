@@ -37,7 +37,7 @@ mobileInput.addEventListener('blur', async () => {
 });
 
   const form = document.getElementById('foodBookingForm');
-  const today = formatDate(new Date());
+  const today = toInputDate(new Date());
 
   // Set default values only if fields are empty
   const startField = document.getElementById('start_date');

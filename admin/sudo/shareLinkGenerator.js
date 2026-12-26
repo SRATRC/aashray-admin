@@ -15,21 +15,9 @@ function handleValidityChange() {
 
   if (validitySelect.value === 'custom') {
     customGroup.style.display = 'block';
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const yyyy = tomorrow.getFullYear();
-    const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
-    const dd = String(tomorrow.getDate()).padStart(2, '0');
-    dateInput.min = `${yyyy}-${mm}-${dd}`;
-    if (!dateInput.value) {
-      // Default to 14 days ahead
-      const defaultDate = new Date();
-      defaultDate.setDate(defaultDate.getDate() + 14);
-      const defY = defaultDate.getFullYear();
-      const defM = String(defaultDate.getMonth() + 1).padStart(2, '0');
-      const defD = String(defaultDate.getDate()).padStart(2, '0');
-      dateInput.value = `${defY}-${defM}-${defD}`;
-    }
+    const inDays = (days) => toInputDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000));
+    dateInput.min = inDays(1);
+    if (!dateInput.value) dateInput.value = inDays(14);
   } else {
     customGroup.style.display = 'none';
   }
@@ -177,7 +165,8 @@ async function handleFormSubmit(e) {
         targetPath,
         slug,
         days,
-        expiresAt: expiresAt || undefined,
+        // The link works until the end of that day in India.
+        expiresAt: expiresAt ? `${expiresAt}T23:59:59+05:30` : undefined,
         notes
       })
     });
@@ -195,7 +184,7 @@ async function handleFormSubmit(e) {
     resultBox.style.display = 'block';
     document.getElementById('resultShortUrl').value = data.shortUrl;
     document.getElementById('resultFullUrl').value = data.fullTargetUrl;
-    document.getElementById('resultExpiresAt').textContent = new Date(data.expiresAt).toLocaleString();
+    document.getElementById('resultExpiresAt').textContent = formatDateTime(data.expiresAt);
     document.getElementById('btnTestShortlink').href = data.shortUrl;
 
     // Refresh recent links table
@@ -272,8 +261,8 @@ async function loadTemporaryLinks() {
         statusBadge = '<span class="badge-status badge-active">Active</span>';
       }
 
-      const createdDate = link.createdAt ? new Date(link.createdAt).toLocaleDateString() : '-';
-      const expiresDate = link.expiresAt ? new Date(link.expiresAt).toLocaleDateString() : '-';
+      const createdDate = formatDate(link.createdAt, '-');
+      const expiresDate = formatDate(link.expiresAt, '-');
 
       tr.innerHTML = `
         <td>

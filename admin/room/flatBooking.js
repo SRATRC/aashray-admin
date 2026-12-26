@@ -48,12 +48,12 @@ document.addEventListener('DOMContentLoaded', async function () {
   const form = document.getElementById('flatBookingForm');
 
   const today = new Date();
-  const checkin = formatDate(today);
+  const checkin = toInputDate(today);
   document.getElementById('checkin_date').value = checkin;
 
   const nextWeek = new Date(today);
   nextWeek.setDate(today.getDate() + 7);
-  const checkout = formatDate(nextWeek);
+  const checkout = toInputDate(nextWeek);
   document.getElementById('checkout_date').value = checkout;
 
   await fetchFlats();

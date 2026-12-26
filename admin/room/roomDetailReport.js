@@ -5,13 +5,11 @@ document.addEventListener('DOMContentLoaded', async function () {
   const date = urlParams.get('date');
   const roomtype = urlParams.get('roomtype');
 
-  const today = formatDate(new Date());
-
   const reportTitle = document.querySelector(`#reportTitle`);
 
   reportTitle.innerHTML = `
       <b><u>Available Room Detail Report</u></b></br>
-      <p>${date}</p>`;
+      <p>${formatDate(date)}</p>`;
 
   resetAlert();
 

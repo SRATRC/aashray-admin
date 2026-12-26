@@ -40,15 +40,11 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!response.ok) throw new Error(data.message || 'Failed to fetch utsavs');
 
       const allUtsavs = data.data || data.utsavs || [];
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const today = toInputDate(new Date());
 
       const relevant = allUtsavs.filter(u => {
         const ed = u.end_date || u.utsav_end || u.endDate;
-        if (!ed) return false;
-        const d = new Date(ed);
-        d.setHours(0, 0, 0, 0);
-        return d >= today;
+        return toInputDate(ed) >= today;
       });
 
       utsavSelect.innerHTML = '<option value="">-- Select Utsav --</option>';

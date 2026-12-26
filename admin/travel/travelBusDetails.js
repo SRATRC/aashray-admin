@@ -266,7 +266,7 @@ function renderBusInfo() {
 
   <th>Date</th>
   <td>
-    ${bus.event_date || ''}
+    ${formatDate(bus.event_date, bus.event_date)}
   </td>
 
   <th>Capacity</th>

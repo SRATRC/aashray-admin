@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   const toDateInput = document.getElementById('toDate');
 
   // Set today's date by default
-  const today = new Date().toISOString().split('T')[0];
+  const today = toInputDate(new Date());
   fromDateInput.value = today;
   toDateInput.value = today;
 
