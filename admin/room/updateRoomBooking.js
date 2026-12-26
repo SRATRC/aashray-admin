@@ -27,8 +27,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   roomSelector.addEventListener('change', showClash);
 
+  let saving = false;
   updateBookingForm.addEventListener('submit', async function (event) {
     event.preventDefault();
+    // A second click would be refused, because the first one already moved the guests.
+    if (saving) return;
+    saving = true;
 
     const bookingId = document.getElementById('bookingId').value.trim();
     const roomNumber = document.getElementById('roomNumber').value.trim();
@@ -69,6 +73,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     } catch (error) {
       console.error('Error updating booking:', error);
       showErrorMessage("An error occurred while updating the booking.");
+    } finally {
+      saving = false;
     }
   });
 
