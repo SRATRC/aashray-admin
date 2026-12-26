@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   reportTitle.innerHTML = `
       <b><u>Available Room Detail Report</u></b></br>
-      <p>${formatDate(date, date)}</p>`;
+      <p>${formatDate(date)}</p>`;
 
   resetAlert();
 
