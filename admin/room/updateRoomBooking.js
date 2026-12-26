@@ -76,7 +76,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     roomSelector.replaceChildren();
     addRoomOptions(roomSelector, 'Free', rooms.filter((room) => !isTaken(room)));
     addRoomOptions(roomSelector, 'Taken', rooms.filter(isTaken));
-    if (rooms.some((room) => room.roomno === chosen)) roomSelector.value = chosen;
+    // If the chosen room is gone, this leaves the list blank so staff must choose again.
+    if (chosen) roomSelector.value = chosen;
     showClash();
   }
 
