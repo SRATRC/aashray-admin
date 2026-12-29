@@ -1,0 +1,180 @@
+// What every staff-panel test starts with. Import { test, expect } from here, not from Playwright.
+//   test('…', async ({ staff, world, db, sent }) => {
+//     const page = await staff('roomAdmin', '/admin/room/roomBooking.html');
+// Each test gets a freshly reset backend. It fails on its own if the page throws an error, the server answers 5xx,
+// or anything tries to leave this machine.
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import QRCode from 'qrcode';
+import { test as base, expect } from '@playwright/test';
+import { OUT, PORT, startStack } from './backend.mjs';
+import { answerOutside, servePanel } from './site.mjs';
+import { isKnown } from './known-problems.mjs';
+
+export { expect };
+
+export const test = base.extend({
+  stack: [
+    async ({}, use, info) => {
+      const port = PORT + info.parallelIndex * 10;
+      process.env.E2E_PANEL_URL = `http://127.0.0.1:${port + 5}`;
+      const stack = await startStack({ port });
+      const site = await servePanel(port + 5, stack.url);
+      await use({ ...stack, panel: `http://127.0.0.1:${port + 5}`, tokens: {} });
+      site.close();
+      await stack.stop();
+    },
+    { scope: 'worker', timeout: 60_000 }
+  ],
+
+  /** Turn off for tests that only knock on many doors: test.use({ coverage: false }) */
+  coverage: [true, { option: true }],
+
+  /** People, rooms, events and bookings in the made-up Research Centre. */
+  world: async ({ stack }, use) => use(stack.world),
+
+  /** Runs a database query: await db('SELECT status FROM room_booking WHERE bookingid = ?', [id]) */
+  db: async ({ stack }, use) => use((sql, values) => stack.control('POST /sql', { sql, values })),
+
+  /** Messages sent so far: await sent() gives { whatsapp, email, push }. */
+  sent: async ({ stack }, use) => use(() => stack.control('GET /sent')),
+
+  /** Calls the backend directly, as a member or as staff: await api('POST', '/mumukshu/booking', body, 'roomAdmin') */
+  api: async ({ stack }, use) =>
+    use(async (method, path, body, role) => {
+      const r = await fetch(`${stack.url}/api/v1${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', ...(role && { authorization: `Bearer ${await signIn(stack, role)}` }) },
+        ...(body && { body: JSON.stringify(body) })
+      });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    }),
+
+  // Things a test may allow on purpose, for example expected 5xx answers: allow({ server: /payments/ })
+  allow: async ({}, use) => {
+    const allowed = { page: null, server: null };
+    const fn = (more) => Object.assign(allowed, more);
+    fn.now = allowed;
+    await use(fn);
+  },
+
+  watched: async ({ stack, context, allow, coverage }, use, info) => {
+    await stack.control('POST /reset');
+    const refused = [];
+    const problems = [];
+    await answerOutside(context, refused);
+    const follow = async (page) => {
+      if (page.dialogs) return;
+      page.dialogs = [];
+      page.answer = null; // set to false to press Cancel on the next question, or to text for a prompt
+      page.on('dialog', async (d) => {
+        page.dialogs.push(d.message());
+        const answer = page.answer;
+        page.answer = null;
+        if (d.type() === 'beforeunload') return d.accept();
+        await (answer === false ? d.dismiss() : d.accept(typeof answer === 'string' ? answer : undefined)).catch(() => {});
+      });
+      const problem = (kind, text) => isKnown(new URL(page.url()).pathname, text) || problems.push([kind, text]);
+      page.on('pageerror', (e) => problem('page', `Page error on ${new URL(page.url()).pathname}: ${e.message}`));
+      page.on('response', (r) => {
+        if (r.status() >= 500) problem('server', `Server answered ${r.status()} to ${r.request().method()} ${r.url().replace(stack.url, '')}`);
+        if (r.status() === 404 && r.url().startsWith(stack.panel)) problem('page', `Missing file ${new URL(r.url()).pathname}`);
+      });
+      if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false }).catch(() => {});
+    };
+    context.on('page', follow);
+    await use({ follow, problems, refused });
+    if (coverage) for (const page of context.pages()) await saveCoverage(page, stack, info);
+    const real = problems.filter(([kind, text]) => !allow.now[kind]?.test(text)).map(([, text]) => text);
+    expect(real, 'nothing broke behind the scenes').toEqual([]);
+    expect(refused, 'nothing left this machine').toEqual([]);
+  },
+
+  page: async ({ page, watched }, use) => {
+    await watched.follow(page);
+    await use(page);
+  },
+
+  /** The camera of the phone or computer. Hold a QR code in front of it: await camera(page, '1000000101'); null takes it away. */
+  camera: async ({ context }, use) => {
+    await context.addInitScript(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 480;
+      let picture = null;
+      const draw = () => {
+        const ink = canvas.getContext('2d');
+        ink.fillStyle = '#fff';
+        ink.fillRect(0, 0, 480, 480);
+        if (picture) ink.drawImage(picture, 100, 100, 280, 280);
+      };
+      window.__hold = async (src) => {
+        const next = src && Object.assign(new Image(), { src });
+        await next?.decode();
+        picture = next;
+      };
+      const devices = navigator.mediaDevices;
+      devices.getUserMedia = async () => {
+        setInterval(draw, 50);
+        return canvas.captureStream(20);
+      };
+      devices.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'e2e', groupId: 'e2e', label: 'Back camera' }];
+    });
+    await use(async (page, text) => page.evaluate((src) => window.__hold(src), text && (await QRCode.toDataURL(text, { width: 280 }))));
+  },
+
+  /** The sign-in token of a role, for calling the backend directly. */
+  tokenFor: async ({ stack }, use) => use((role) => signIn(stack, role)),
+
+  /** Signs a staff member in and opens a page: await staff('foodAdmin', '/admin/food/addMenu.html').
+   *  The third value is anything an earlier page would have left in the browser. */
+  staff: async ({ stack, context, page }, use) => {
+    let first = true;
+    await use(async (role, path = '/admin/adminhome.html', stored = {}) => {
+      const target = first ? page : await context.newPage();
+      first = false;
+      await target.addInitScript(
+        ([token, name, stored, key]) => {
+          if (window.name === key) return; // only once per tab, so signing out in a test really signs out
+          window.name = key;
+          sessionStorage.setItem('token', token);
+          sessionStorage.setItem('roles', JSON.stringify([name]));
+          sessionStorage.setItem('username', name);
+          for (const [k, v] of Object.entries(stored)) sessionStorage.setItem(k, v);
+        },
+        [await signIn(stack, role), role === 'admin' ? 'superAdmin' : role, stored, crypto.randomUUID()]
+      );
+      if (path) await target.goto(stack.panel + path);
+      return target;
+    });
+  }
+});
+
+async function signIn(stack, username) {
+  stack.tokens[username] ||= await fetch(`${stack.url}/api/v1/admin/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password: stack.world.password })
+  }).then(async (r) => (r.ok ? (await r.json()).token : Promise.reject(new Error(`Could not sign in as ${username}`))));
+  return stack.tokens[username];
+}
+
+// Which functions of the panel each test really ran. summary.mjs turns this into the list of untested functions.
+async function saveCoverage(page, stack, info) {
+  const entries = await page.coverage.stopJSCoverage().catch(() => []);
+  const files = {};
+  for (const e of entries) {
+    if (!e.url.startsWith(stack.panel)) continue;
+    const file = new URL(e.url).pathname;
+    files[file] ||= {};
+    for (const f of e.functions) {
+      const id = `${f.functionName}@${f.ranges[0].startOffset}`;
+      files[file][id] = Math.max(files[file][id] || 0, f.ranges[0].count);
+    }
+  }
+  if (Object.keys(files).length) {
+    fs.writeFileSync(`${OUT}/coverage/${crypto.randomUUID()}.json`, JSON.stringify({ test: info.file.split('/').pop(), files }));
+  }
+}
+
+/** Waits until the panel has shown a message box containing this text, and returns it. */
+export async function saw(page, text) {
+  await expect.poll(() => page.dialogs, { message: `a message box saying ${text}` }).toContainEqual(expect.stringMatching(text));
+}
