@@ -46,6 +46,7 @@ test('staff open the unpaid list from the report, filter, sum it up by centre an
   expect(one.first[0]).toMatchObject({ Name: world.people.bhavin.name, 'Package Name': 'Last Two Days' });
 
   await page.locator('#packageFilter').selectOption('all');
+  await expect(lines(page)).toHaveCount(2);
   await page.getByPlaceholder('Search...').fill('bhavin');
   await expect(lines(page)).toHaveCount(1);
   await page.getByPlaceholder('Search...').fill('');
@@ -248,7 +249,9 @@ test('other price changes say what happens: waiting, free, and same price', asyn
   const page = await staff('utsavAdmin', list('waiting', 2));
   await expect(await changeTo(page, world.people.jinal.name, 'One day only')).toContainText('₹0 charged now');
   await page.getByRole('button', { name: 'Change Package', exact: true }).click();
-  await expect.poll(async () => (await stored(db, world.bookings.jinalUtsav)).status).toBe('waiting');
+  await saw(page, 'Package changed successfully');
+  expect((await stored(db, world.bookings.jinalUtsav)).status).toBe('waiting');
+  page.dialogs.length = 0;
 
   await page.goto(page.url().replace(/utsavId=.*/, 'utsavId=1&status=confirmed'));
   await expect(await changeTo(page, world.people.hetal.name, 'Same price')).toContainText('No additional payment required');

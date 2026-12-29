@@ -321,6 +321,7 @@ test('a full or closed Adhyayan takes the member on the waiting list, and a seco
   expect(await seats(db, full)).toBe(0);
 
   await db("UPDATE shibir_db SET status = 'closed' WHERE id = ?", [world.events.adhyayan.id]);
+  await page.waitForURL(/adhyayanBookingslist/); // the page goes there by itself after a registration
   await page.goto(page.url().replace(/adhyayanBookingslist.*/, 'adhyayanRegistration.html'));
   await expect(page.getByRole('button', { name: '+ Add Row' })).toBeDisabled();
   await page.locator('#adhyayanSelect').selectOption(String(world.events.adhyayan.id));
