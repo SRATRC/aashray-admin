@@ -36,12 +36,12 @@ jobs:
       - run: npm run lint
 
   browser:
-    name: browser ${{ matrix.part }} of 4
+    name: browser ${{ matrix.part }} of 5
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4] }
+      matrix: { part: [1, 2, 3, 4, 5] }
     defaults: { run: { working-directory: e2e } }
 
     services:
@@ -85,7 +85,7 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - name: Let the test database take many connections
         run: mysql -h 127.0.0.1 -uroot -proot -e "SET GLOBAL max_connections = 600; SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0"
-      - run: npm test -- --shard=${{ matrix.part }}/4
+      - run: npm test -- --shard=${{ matrix.part }}/5
 
       - name: Keep what happened
         if: ${{ !cancelled() }}

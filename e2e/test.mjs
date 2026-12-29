@@ -91,6 +91,15 @@ export const test = base.extend({
         if (r.status() === 404 && r.url().startsWith(stack.panel)) problem('page', `Missing file ${new URL(r.url()).pathname}`);
       });
       if (coverage) await countFunctions(page, stack, info);
+      // A page that is itself on its way somewhere, for example back to the list after saving, stops a test that moves on. Then the test asks again.
+      for (const move of ['goto', 'reload']) {
+        const real = page[move].bind(page);
+        page[move] = (...how) => real(...how).catch(async (e) => {
+          if (!/interrupted by another navigation|ERR_ABORTED/.test(e.message)) throw e;
+          await page.waitForLoadState();
+          return real(...how);
+        });
+      }
     };
     context.on('page', follow);
     await use({ follow, problems, refused });

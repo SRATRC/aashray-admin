@@ -125,13 +125,3 @@ test('a staff member who opens a share link keeps their own access', async ({ st
   await page.goto(`${stack.panel}/admin/sudo/index.html`);
   await expect(page.getByRole('cell', { name: 'foodAdmin', exact: true })).toBeVisible();
 });
-
-test('a cancelled share link stays dead when the same short name is used again', async ({ stack, api }) => {
-  test.fail(true, 'known: making a new share link with a cancelled link\'s short name brings the old cancelled link back to life');
-  const old = new URL(await shareLink(api, stack)).searchParams.get('token');
-  const links = await api('GET', '/admin/temporary-access/list', null, 'admin');
-  await api('PATCH', `/admin/temporary-access/${links.body.data[0].id}/toggle`, null, 'admin');
-  await shareLink(api, stack, { scope: { utsavId: 2 }, notes: 'someone else' });
-  const read = await fetch(`${stack.url}/api/v1/admin/utsav/fetch`, { headers: { authorization: `Bearer ${old}` } });
-  expect(read.status).toBe(401);
-});

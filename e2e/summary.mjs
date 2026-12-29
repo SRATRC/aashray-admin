@@ -22,6 +22,7 @@ export default class Summary {
       if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `<details><summary>${title}</summary>\n\n${lines.map((l) => `- ${l}`).join('\n')}\n</details>\n\n`);
     };
     if (this.flaky.length) say('Flaky: failed, then passed', this.flaky);
+    if (process.env.GITHUB_ACTIONS) for (const t of this.flaky) console.log(`::warning title=Flaky test::Failed, then passed on the second try: ${t}`);
     if (this.files.size === fs.readdirSync(new URL('tests', import.meta.url)).filter((f) => f.endsWith('.mjs')).length) {
       const { ran, all, untested } = coverage();
       say(`Tests ran ${ran} of the panel's ${all} named functions. Not run by any test:`, untested);
