@@ -255,6 +255,8 @@ test('a session is moved, swapped, and written over only after a yes', async ({ 
   expect(await dates(db)).toEqual(['2031-03-05 bbbbbbbbbbb']);
 
   // the same window opens from a session, with its date filled in
+  await expect(day(page, 4).getByText('▶')).toHaveCount(0);
+  await expect(day(page, 5).getByText('▶')).toBeVisible();
   await day(page, 5).locator('.day-num').click();
   await page.locator('#editModal').getByRole('button', { name: '↔ Move Date' }).first().click();
   await expect(box.locator('#moveSourceDate')).toHaveValue('2031-03-05');

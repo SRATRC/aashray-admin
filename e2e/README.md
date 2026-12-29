@@ -33,3 +33,5 @@ test('kitchen staff add a menu for a day', async ({ staff, world, db }) => {
 - `camera(page, '1000000101')` holds a QR code in front of the camera.
 - A test fails by itself when the page throws an error, the backend answers 5xx, or something tries to reach the internet.
 - Test what a person does and sees, then check what was stored. Include one thing that must be refused.
+- `E2E_SLOW=5 npm test -- travel` plays a slow computer on a slow connection. A new test should pass there too; if it does
+  not, it clicks faster than the page is ready, or the page has a fault that only quick typing hides.

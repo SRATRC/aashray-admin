@@ -63,6 +63,7 @@ async function addGuest(page, index, person) {
   return row;
 }
 const stayDates = async (page, from, to) => {
+  await expect(page.getByLabel('Check-out Date:')).not.toHaveValue(''); // the page fills in a week first
   await page.getByLabel('Check-in Date:').fill(day(from));
   await page.getByLabel('Check-out Date:').fill(day(to));
 };

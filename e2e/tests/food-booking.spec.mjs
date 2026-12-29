@@ -1,5 +1,5 @@
 // Booking and cancelling meals for one person, and for groups of guests.
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, loads } from '../test.mjs';
 
 const PERSON = '/admin/food/manageFood.html';
 const GROUP = '/admin/food/manageBulkFood.html';
@@ -53,9 +53,8 @@ test('a member books by card number without being charged, and the same meal is 
   const page = await staff('foodAdmin', PERSON);
   const order = { card: asha.cardno, from: day(world, 1), meals: ['Dinner'] };
   await fill(page, order);
-  await submit(page);
+  await loads(page, submit(page));
   await expect.poll(() => page.dialogs.length).toBe(1);
-  await page.waitForLoadState('load');
   await fill(page, order);
   await submit(page);
   await expect.poll(() => page.dialogs.length).toBe(2);
@@ -236,17 +235,14 @@ test('a group booking without a person, a meal or a known card is refused', asyn
   await group(page, { count: '5' });
   await submit(page);
   await saw(page, 'Please specify either Card No. or Mobile No.');
-  await groupList(page);
+  await loads(page, groupList(page));
   await expect.poll(() => page.dialogs.length).toBe(2);
-  await page.waitForLoadState('load');
   await group(page, { card: '9999999999', count: '5' });
-  await submit(page);
+  await loads(page, submit(page));
   await saw(page, 'Please select at least one meal option.');
-  await page.waitForLoadState('load');
   await group(page, { card: '9999999999', count: '5', meals: ['Lunch'] });
-  await submit(page);
+  await loads(page, submit(page));
   await saw(page, 'No card found');
-  await page.waitForLoadState('load');
   await group(page, { card: '9999999999' });
   await groupList(page);
   await saw(page, /No bookings found/);
@@ -312,9 +308,8 @@ test('a change to a group that cannot be saved is reported and the list reloads'
   await saw(page, 'Network error saving updates');
   await expect(cell(today, 6)).toContainText('10');
   await stack.control('POST /network', { mode: 'down', match: 'bulk_booking' });
-  await groupList(page);
+  await loads(page, groupList(page));
   await saw(page, /^Error:/);
-  await page.waitForLoadState('load');
   await group(page, { card: rohan.cardno, count: '3', meals: ['Lunch'] });
   await submit(page);
   await expect.poll(() => page.dialogs.filter((m) => m.startsWith('Error:')).length).toBeGreaterThan(1);
@@ -329,15 +324,13 @@ test('Smilestones staff book only for their department, and not at the last minu
   await expect(page.getByLabel('Department:')).toHaveValue('Smilestones');
   await expect(page.getByRole('columnheader', { name: 'Lunch Issued' })).toBeHidden();
   await group(page, { card: asha.cardno, date: world.today, count: '4', meals: ['Dinner'] });
-  await submit(page);
+  await loads(page, submit(page));
   await saw(page, 'Meals must be booked by 11:00 AM the day before.');
   expect(await groupsOf(db, asha.cardno, world.today)).toEqual([]);
-  await page.waitForLoadState('load');
   await expect(page.getByLabel('Department:')).toBeDisabled();
   await group(page, { card: asha.cardno, date: day(world, 3), count: '4', meals: ['Dinner'] });
-  await submit(page);
+  await loads(page, submit(page));
   await expect.poll(() => groupsOf(db, asha.cardno, day(world, 3))).toEqual([expect.objectContaining({ dinner: 4, department: 'Smilestones' })]);
-  await page.waitForLoadState('load');
   await group(page, { card: asha.cardno });
   await groupList(page);
   await expect(page.locator('#bookingsTableBody tr td')).toHaveCount(8);

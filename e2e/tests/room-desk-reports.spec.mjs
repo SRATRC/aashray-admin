@@ -472,6 +472,7 @@ test('Update Status applies one choice to every ticked booking', async ({ staff,
     await page.locator('#bulk_modal_description').fill('at the desk');
     await page.getByRole('button', { name: 'Apply to Selected' }).click();
     await expect.poll(() => page.dialogs.at(-1)).toContain('Status Update completed');
+    await expect(page.locator('#bulkStatusUpdateBtn')).toBeHidden(); // the list has been read again and nothing is ticked
     return page.dialogs.at(-1);
   };
   expect(await apply('Waiting')).toContain('Cannot revert back to waiting');

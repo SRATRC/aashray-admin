@@ -146,19 +146,19 @@ test('staff narrow the list by block, type and gender, and tick or fold single r
   const page = await open(staff);
   const rooms = () => page.locator('tr.parent-row:visible').evaluateAll((rows) => rows.map((r) => r.dataset.room));
   await page.getByLabel('Block Type:').selectOption('permanent');
-  expect(await rooms()).toEqual(['19']);
+  await expect.poll(rooms).toEqual(['19']);
   await expect(room(page, '19')).toContainText('partially blocked (1/2)');
   await expect(bed(page, '19B')).toHaveCount(0);
   await page.getByLabel('Block Type:').selectOption('temp');
-  expect(await rooms()).toEqual(['49']);
+  await expect.poll(rooms).toEqual(['49']);
   await page.getByLabel('Block Type:').selectOption('available');
   await expect(bed(page, '19A')).toHaveCount(0);
   await expect(bed(page, '19B')).toBeVisible();
   await page.getByLabel('Block Type:').selectOption('all');
   await page.getByLabel('Room Type:').selectOption('ac');
-  expect((await rooms()).sort()).toEqual(['39', '40', '51', '52']);
+  await expect.poll(async () => (await rooms()).sort()).toEqual(['39', '40', '51', '52']);
   await page.getByLabel('Gender:').selectOption('SCF');
-  expect(await rooms()).toEqual(['39']);
+  await expect.poll(rooms).toEqual(['39']);
   await page.getByLabel('Room Type:').selectOption('all');
   await page.getByLabel('Gender:').selectOption('all');
 

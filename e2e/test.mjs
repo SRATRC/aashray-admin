@@ -14,6 +14,8 @@ import { isKnown } from './known-problems.mjs';
 
 export { expect };
 
+const SLOW = Number(process.env.E2E_SLOW || 1); // see playwright.config.mjs
+
 export const test = base.extend({
   stack: [
     async ({}, use, info) => {
@@ -32,6 +34,7 @@ export const test = base.extend({
   fresh: [
     async ({ stack }, use) => {
       await stack.control('POST /reset');
+      if (SLOW > 1) await stack.control('POST /network', { mode: 'slow', ms: 40 * SLOW });
       await use();
     },
     { auto: true }
@@ -90,7 +93,11 @@ export const test = base.extend({
         if (r.status() >= 500) problem('server', `Server answered ${r.status()} to ${r.request().method()} ${r.url().replace(stack.url, '')}`);
         if (r.status() === 404 && r.url().startsWith(stack.panel)) problem('page', `Missing file ${new URL(r.url()).pathname}`);
       });
-      if (coverage) await countFunctions(page, stack, info);
+      const unlessClosed = (e) => {
+        if (!page.isClosed()) throw e;
+      };
+      if (coverage) await countFunctions(page, stack, info).catch(unlessClosed);
+      if (SLOW > 1) await slowDown(page).catch(unlessClosed);
       // A page that is itself on its way somewhere, for example back to the list after saving, stops a test that moves on. Then the test asks again.
       for (const move of ['goto', 'reload']) {
         const real = page[move].bind(page);
@@ -176,6 +183,12 @@ async function signIn(stack, username) {
   return stack.tokens[username];
 }
 
+/** The page's own code takes longer. The slow connection is the backend's doing, see `fresh`. */
+async function slowDown(page) {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+}
+
 // Which functions of the panel each test really ran. summary.mjs turns this into the list of untested functions.
 async function countFunctions(page, stack, info) {
   const browser = await page.context().newCDPSession(page);
@@ -213,3 +226,6 @@ export async function swap(page, part, to) {
   await page.waitForURL((u) => (part instanceof RegExp ? part.test(u.href) : u.href.includes(part)));
   await page.goto(page.url().replace(part, to));
 }
+
+/** For a button after which the page loads itself again. Without waiting, what the test fills in next is wiped: await loads(page, save.click()) */
+export const loads = (page, action) => Promise.all([page.waitForEvent('load'), action]);

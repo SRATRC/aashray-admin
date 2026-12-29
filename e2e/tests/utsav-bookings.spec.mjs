@@ -25,6 +25,10 @@ async function changeTo(page, name, pkg) {
   return page.locator('#cpImpactContent');
 }
 
+const search = async (page, text) => {
+  await page.locator('#utsavTable .enhanced-header').first().waitFor(); // from here on the list listens to the search box
+  await page.getByPlaceholder('Search...').fill(text);
+};
 test('staff open the unpaid list from the report, filter, sum it up by centre and download it', async ({ staff, world, db }) => {
   const page = await staff('utsavAdmin', '/admin/utsav/utsavReport.html?location=Research%20Centre');
   await row(page, world.events.utsav.name).locator('a[href*="status=pending"]').click();
@@ -47,9 +51,6 @@ test('staff open the unpaid list from the report, filter, sum it up by centre an
 
   await page.locator('#packageFilter').selectOption('all');
   await expect(lines(page)).toHaveCount(2);
-  await page.getByPlaceholder('Search...').fill('bhavin');
-  await expect(lines(page)).toHaveCount(1);
-  await page.getByPlaceholder('Search...').fill('');
 
   await page.getByRole('button', { name: /Center-wise/ }).click();
   const summary = page.locator('#centerSummaryModal');
@@ -64,6 +65,27 @@ test('staff open the unpaid list from the report, filter, sum it up by centre an
   expect(sheet.first.find((r) => r.Center === 'GRAND TOTAL')).toMatchObject({ Total: 2 });
   await summary.locator('.close').click();
   await expect(summary).toBeHidden();
+});
+
+test('the search box narrows the list', async ({ staff, world }) => {
+  const page = await staff('utsavAdmin', list('pending'));
+  await search(page, 'bhavin');
+  await expect(lines(page)).toHaveCount(1);
+  await expect(row(page, world.people.bhavin.name)).toBeVisible();
+  await search(page, '');
+  await expect(lines(page)).toHaveCount(2);
+});
+
+test('the search box still works after choosing a package', async ({ staff }) => {
+  test.fail(true, 'known: after a package is chosen, the search box does nothing until the page is reloaded.');
+  const page = await staff('utsavAdmin', list('pending'));
+  await search(page, '');
+  await page.locator('#packageFilter').selectOption({ label: 'Last Two Days (1)' });
+  await expect(lines(page)).toHaveCount(1);
+  await page.locator('#packageFilter').selectOption('all');
+  await expect(lines(page)).toHaveCount(2);
+  await search(page, 'bhavin');
+  await expect(lines(page)).toHaveCount(1);
 });
 
 test('a list with nobody on it says so', async ({ staff }) => {

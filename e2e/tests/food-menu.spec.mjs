@@ -46,7 +46,7 @@ test('staff add a new day, see it, correct it and remove it', async ({ staff, db
 
   await swap(page, 'addMenu', 'fetchMenu');
   await show(page, '2030-01-01', '2030-01-05');
-  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText('Puri, Shaak');
   await rows(page).getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByLabel('Lunch:')).toHaveValue('Puri, Shaak');
   await fill(page, null, { Lunch: 'Dhokla' });

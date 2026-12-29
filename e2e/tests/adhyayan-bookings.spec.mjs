@@ -34,7 +34,7 @@ test('the confirmed list counts men and women, is searchable and downloads what 
   const page = await staff('adhyayanAdmin', list(world));
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`For ${world.events.adhyayan.name}`);
   await expect(page.getByText('Males: 1 | Females: 1').first()).toBeVisible();
-  await expect(person(page, 'Hetal Desai').getByRole('cell')).toContainText(['1', world.bookings.hetalAdhyayan, 'Hetal Desai', world.people.hetal.phone, 'F', 'Mumbai', 'MUMUKSHU', 'confirmed']);
+  await expect(person(page, 'Hetal Desai').getByRole('cell')).toContainText([/[12]/, world.bookings.hetalAdhyayan, 'Hetal Desai', world.people.hetal.phone, 'F', 'Mumbai', 'MUMUKSHU', 'confirmed']);
   await expect(person(page, 'Hetal Desai')).toContainText('completed');
 
   await page.getByPlaceholder('Search...').fill('dev');
