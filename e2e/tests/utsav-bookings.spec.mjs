@@ -1,5 +1,5 @@
 // The Utsav bookings list: finding people, changing one or many statuses, and the money that moves.
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 import { day, download, row } from './utsav.helpers.mjs';
 
 const list = (status, utsav = 1) => `/admin/utsav/utsavBookingslist.html?utsavId=${utsav}&status=${status}`;
@@ -134,7 +134,7 @@ test('a waiting person can be asked to pay only when there is a seat, and cancel
   expect(await seats(db, 2)).toBe(0);
   expect(await meals()).toBe(3);
 
-  await page.goto(page.url().replace('waiting', 'pending'));
+  await swap(page, 'waiting', 'pending');
   await setStatus(page, world.people.jinal.name, 'Admin Cancelled');
   await expect.poll(() => stored(db, world.bookings.jinalUtsav)).toMatchObject({ status: 'admin cancelled' });
   expect(await meals()).toBe(0);
@@ -224,7 +224,7 @@ test('a dearer package shows what is still owed, after using wallet credit', asy
   await expect.poll(() => stored(db, 'pooja-utsav')).toMatchObject({ packageid: 1, amount: 700, paid: 'cash pending', status: 'cash pending' });
   expect(await credit(db, pooja)).toBe(0);
 
-  await page.goto(page.url().replace('confirmed', 'pending'));
+  await swap(page, 'confirmed', 'pending');
   const preview = await changeTo(page, bhavin.name, 'Whole Utsav');
   await expect(preview).toContainText('unpaid balance');
   await expect(preview).toContainText('pending balance of ₹2,200');
@@ -253,10 +253,10 @@ test('other price changes say what happens: waiting, free, and same price', asyn
   expect((await stored(db, world.bookings.jinalUtsav)).status).toBe('waiting');
   page.dialogs.length = 0;
 
-  await page.goto(page.url().replace(/utsavId=.*/, 'utsavId=1&status=confirmed'));
+  await swap(page, /utsavId=.*/, 'utsavId=1&status=confirmed');
   await expect(await changeTo(page, world.people.hetal.name, 'Same price')).toContainText('No additional payment required');
 
-  await page.goto(page.url().replace(/utsavId=.*/, 'utsavId=3&status=confirmed'));
+  await swap(page, /utsavId=.*/, 'utsavId=3&status=confirmed');
   const preview = await changeTo(page, world.people.chirag.name, 'Free day');
   await expect(preview).toContainText('Full previous amount of ₹3,000 will be credited back');
   await expect(preview).toContainText('will remain Checked In');

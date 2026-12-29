@@ -1,5 +1,5 @@
 // Staff accounts, roles and the share links the super admin hands out.
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 
 const LIST = '/admin/sudo/index.html';
 const ASHA = '1000000101';
@@ -111,7 +111,7 @@ test('the pages that switch an account off and on by name', async ({ staff, db }
   await expect(page.getByText('Admin deactivated successfully!')).toBeVisible();
   expect(await statusOf(db, 'avtAdmin')).toBe('inactive');
 
-  await page.goto(page.url().replace('deactivateAdmin', 'activateAdmin'));
+  await swap(page, 'deactivateAdmin', 'activateAdmin');
   await page.getByLabel(/Username/).fill('nobody-here');
   await page.getByRole('button', { name: 'Activate Admin' }).click();
   await expect(page.getByText(/Admin user not found/)).toBeVisible();

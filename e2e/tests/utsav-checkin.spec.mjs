@@ -1,5 +1,5 @@
 // The day of the Utsav: scanning cards at the door and the food counter, and the check-in report.
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 import { day, download, row } from './utsav.helpers.mjs';
 
 // The computer's built-in barcode reader sees nothing here; the page's own reader does.
@@ -31,7 +31,7 @@ test('gate staff scan cards in, and are told why someone cannot enter', async ({
   await scan(page, camera, nitin.cardno, 'Booking not found');
   await scan(page, camera, 'cardnumber=', 'Ready to scan');
 
-  await page.goto(page.url().replace('utsavid=3', 'utsavid=1'));
+  await swap(page, 'utsavid=3', 'utsavid=1');
   await expect(status(page)).toHaveText('Ready to scan...');
   await scan(page, camera, bhavin.cardno, "haven't paid");
   expect(await booking(db, world.bookings.bhavinUtsav)).toBe('pending');
@@ -176,7 +176,7 @@ test('an empty report says so, and the read-only role cannot check anyone in', a
   const page = await staff('utsavAdminReadOnly', report(3, 'confirmed'));
   await expect(row(page, world.people.kishor.name)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Manual Checkin' })).toHaveCount(0);
-  await page.goto(page.url().replace('utsavid=3', 'utsavid=2'));
+  await swap(page, 'utsavid=3', 'utsavid=2');
   await expect(page.getByText('No bookings available.')).toBeVisible();
 });
 

@@ -204,3 +204,12 @@ async function countFunctions(page, stack, info) {
 export async function saw(page, text) {
   await expect.poll(() => page.dialogs, { message: `a message box saying ${text}` }).toContainEqual(expect.stringMatching(text));
 }
+
+/**
+ * Goes to a page next to this one by changing part of the address: await swap(page, 'status=waiting', 'status=pending').
+ * After saving, many pages go back to their list by themselves, so it first waits until the address has that part.
+ */
+export async function swap(page, part, to) {
+  await page.waitForURL((u) => (part instanceof RegExp ? part.test(u.href) : u.href.includes(part)));
+  await page.goto(page.url().replace(part, to));
+}

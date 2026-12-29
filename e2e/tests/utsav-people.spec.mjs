@@ -1,5 +1,5 @@
 // Registering people for an Utsav, and the volunteers list.
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 import { download, row } from './utsav.helpers.mjs';
 
 const rows = (page) => page.locator('#mumukshuTableBody tr');
@@ -126,6 +126,6 @@ test('the centre summary opens, and an Utsav with no volunteers says so', async 
   const page = await staff('utsavAdminReadOnly', volunteers);
   await page.getByRole('button', { name: 'Center-wise Summary' }).click();
   await expect(page.locator('#centerSummaryTableContainer')).toContainText('2');
-  await page.goto(page.url().replace('utsavId=1', 'utsavId=2'));
+  await swap(page, 'utsavId=1', 'utsavId=2');
   await expect(page.getByText('No bookings available.')).toBeVisible();
 });

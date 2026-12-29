@@ -1,6 +1,6 @@
 // The kitchen menu: look it up, add a day, correct it, remove it, load many days from a spreadsheet.
 import XLSX from 'xlsx';
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 
 const menuOn = (db, date) => db('SELECT breakfast, lunch, dinner FROM menu WHERE date = ?', [date]);
 const rows = (page) => page.locator('#menuTable tbody tr');
@@ -44,7 +44,7 @@ test('staff add a new day, see it, correct it and remove it', async ({ staff, db
   await saw(page, 'Menu already exists for given date');
   expect(await menuOn(db, '2030-01-01')).toEqual([{ breakfast: 'Upma', lunch: 'Puri, Shaak', dinner: 'Soup' }]);
 
-  await page.goto(page.url().replace('addMenu', 'fetchMenu'));
+  await swap(page, 'addMenu', 'fetchMenu');
   await show(page, '2030-01-01', '2030-01-05');
   await expect(rows(page)).toHaveCount(1);
   await rows(page).getByRole('link', { name: 'Edit' }).click();

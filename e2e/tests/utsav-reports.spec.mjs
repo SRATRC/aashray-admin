@@ -1,5 +1,5 @@
 // The Utsav summary report, feedback, room occupancy and participant history.
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 import { day, download, row } from './utsav.helpers.mjs';
 
 const summary = '/admin/utsav/utsavReport.html?location=Research%20Centre';
@@ -234,7 +234,7 @@ test('the old status form still updates a booking, or says why not, and returns 
   await page.getByRole('button', { name: 'Update Status' }).click();
   await saw(page, 'Error: Invalid status transition to waiting');
   await expect(page).toHaveURL(/utsavBookingslist\.html\?utsavId=1&status=confirmed/);
-  await page.goto(page.url().replace(/utsavBookingslist.*/, `utsavStatusUpdate.html?bookingIdParam=${world.bookings.bhavinUtsav}&utsavIdParam=1&statusParam=waiting`));
+  await swap(page, /utsavBookingslist.*/, `utsavStatusUpdate.html?bookingIdParam=${world.bookings.bhavinUtsav}&utsavIdParam=1&statusParam=waiting`);
   await page.getByLabel('Status:').selectOption({ label: 'Confirmed' });
   await page.getByRole('button', { name: 'Update Status' }).click();
   await expect.poll(async () => (await db('SELECT status FROM utsav_booking WHERE bookingid = ?', [world.bookings.bhavinUtsav]))[0].status).toBe('confirmed');

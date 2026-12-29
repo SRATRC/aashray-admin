@@ -1,7 +1,7 @@
 // Adhyayan bookings: the lists behind each count, status changes with their seats, money and messages, and registering from the panel.
 import fs from 'node:fs';
 import * as XLSX from 'xlsx';
-import { test, expect, saw } from '../test.mjs';
+import { test, expect, saw, swap } from '../test.mjs';
 
 const ADMIN = '/admin/adhyayan';
 const list = (world, event = 'adhyayan', status = 'confirmed') => `${ADMIN}/adhyayanBookingslist.html?shibir_id=${world.events[event].id}&status=${status}`;
@@ -176,7 +176,7 @@ test('changes that must be refused are refused with a reason and change nothing'
   expect(await seats(db, full)).toBe(0);
   expect(await money(db, world.bookings.jinalAdhyayan)).toEqual([]);
 
-  await page.goto(page.url().replace(/adhyayanBookingslist.*/, `adhyayanBookingslist.html?shibir_id=${world.events.adhyayan.id}&status=confirmed`));
+  await swap(page, /adhyayanBookingslist.*/, `adhyayanBookingslist.html?shibir_id=${world.events.adhyayan.id}&status=confirmed`);
   await change(page, 'Hetal Desai', 'Payment Pending');
   await saw(page, "Confirmed booking's status cannot be changed to Payment Pending");
   await page.waitForURL(/adhyayanBookingslist/);
@@ -321,8 +321,7 @@ test('a full or closed Adhyayan takes the member on the waiting list, and a seco
   expect(await seats(db, full)).toBe(0);
 
   await db("UPDATE shibir_db SET status = 'closed' WHERE id = ?", [world.events.adhyayan.id]);
-  await page.waitForURL(/adhyayanBookingslist/); // the page goes there by itself after a registration
-  await page.goto(page.url().replace(/adhyayanBookingslist.*/, 'adhyayanRegistration.html'));
+  await swap(page, /adhyayanBookingslist.*/, 'adhyayanRegistration.html');
   await expect(page.getByRole('button', { name: '+ Add Row' })).toBeDisabled();
   await page.locator('#adhyayanSelect').selectOption(String(world.events.adhyayan.id));
   await addPerson(page, world.people.hetal.phone, 'Hetal Desai');
