@@ -1,0 +1,114 @@
+# Lint, and the whole staff panel in a real browser against the real backend, on every push to a pull request.
+# The same on a Mac: cd e2e && npm run check
+name: Checks
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push: # temporary, to prove it runs
+    branches: [ci/e2e]
+  # Once a week on the real date, to find what only breaks on some days. Every other run is on one made-up day.
+  schedule:
+    - cron: '0 2 * * 1'
+
+# A new push to the same pull request replaces the run in progress.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  E2E_DAY: ${{ github.event_name == 'schedule' && 'today' || '' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: e2e } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 23.x, cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+
+  browser:
+    name: browser ${{ matrix.part }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    defaults: { run: { working-directory: e2e } }
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: root }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+
+    # Throwaway values. No real secret belongs in this file.
+    env:
+      E2E_MYSQL_PORT: 3306
+      E2E_MYSQL_PASSWORD: root
+
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+
+      # A change that needs both sides has the same branch name in both projects. Otherwise the backend's dev is used.
+      - name: Pick the backend branch
+        id: backend
+        working-directory: .
+        env: { BRANCH: "${{ github.head_ref || github.ref_name }}" }
+        run: |
+          git ls-remote --exit-code --heads https://github.com/SRATRC/aashray-backend "refs/heads/$BRANCH" > /dev/null || BRANCH=dev
+          echo "Testing against the backend's $BRANCH branch"
+          echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { repository: SRATRC/aashray-backend, ref: "${{ steps.backend.outputs.ref }}", path: backend, persist-credentials: false }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 23.x
+          cache: npm
+          cache-dependency-path: |
+            e2e/package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: backend
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Let the test database take many connections
+        run: mysql -h 127.0.0.1 -uroot -proot -e "SET GLOBAL max_connections = 600; SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0"
+      - run: npm test -- --shard=${{ matrix.part }}/4
+
+      - name: Keep what happened
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: |
+            e2e/.out/coverage
+            e2e/.out/report
+          include-hidden-files: true
+          retention-days: 7
+
+  # The one result a pull request must have. It also lists the panel functions that no test ran.
+  panel:
+    needs: [lint, browser]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Everything passed
+        run: '[ "${{ needs.lint.result }} ${{ needs.browser.result }}" = "success success" ]'
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { path: e2e/.out, merge-multiple: true }
+      - run: node e2e/summary.mjs

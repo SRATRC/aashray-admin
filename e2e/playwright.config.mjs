@@ -13,6 +13,7 @@ export default defineConfig({
   // A test that fails and then passes is reported as flaky, never as a plain pass.
   retries: 1,
   timeout: 45_000,
+  globalTimeout: 25 * 60_000, // a Mac that goes to sleep must not leave a run hanging
   expect: { timeout: 8_000 },
   reporter: [
     [onGitHub ? 'dot' : 'list'],

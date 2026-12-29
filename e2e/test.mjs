@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { test as base, expect } from '@playwright/test';
 import { OUT, PORT, startStack } from './backend.mjs';
+import { offset, shiftBrowser } from './day.mjs';
 import { answerOutside, servePanel } from './site.mjs';
 import { isKnown } from './known-problems.mjs';
 
@@ -18,13 +19,22 @@ export const test = base.extend({
     async ({}, use, info) => {
       const port = PORT + info.parallelIndex * 10;
       process.env.E2E_PANEL_URL = `http://127.0.0.1:${port + 5}`;
-      const stack = await startStack({ port });
+      const stack = await startStack({ port, clockOffset: offset });
       const site = await servePanel(port + 5, stack.url);
       await use({ ...stack, panel: `http://127.0.0.1:${port + 5}`, tokens: {} });
       site.close();
       await stack.stop();
     },
     { scope: 'worker', timeout: 60_000 }
+  ],
+
+  /** Every test starts with the world as new, also one that never opens a page. */
+  fresh: [
+    async ({ stack }, use) => {
+      await stack.control('POST /reset');
+      await use();
+    },
+    { auto: true }
   ],
 
   /** Turn off for tests that only knock on many doors: test.use({ coverage: false }) */
@@ -58,11 +68,11 @@ export const test = base.extend({
     await use(fn);
   },
 
-  watched: async ({ stack, context, allow, coverage }, use, info) => {
-    await stack.control('POST /reset');
+  watched: async ({ stack, context, allow, coverage, fresh }, use, info) => {
     const refused = [];
     const problems = [];
     await answerOutside(context, refused);
+    await shiftBrowser(context);
     const follow = async (page) => {
       if (page.dialogs) return;
       page.dialogs = [];
@@ -80,11 +90,11 @@ export const test = base.extend({
         if (r.status() >= 500) problem('server', `Server answered ${r.status()} to ${r.request().method()} ${r.url().replace(stack.url, '')}`);
         if (r.status() === 404 && r.url().startsWith(stack.panel)) problem('page', `Missing file ${new URL(r.url()).pathname}`);
       });
-      if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false }).catch(() => {});
+      if (coverage) await countFunctions(page, stack, info);
     };
     context.on('page', follow);
     await use({ follow, problems, refused });
-    if (coverage) for (const page of context.pages()) await saveCoverage(page, stack, info);
+    for (const page of context.pages()) await page.saveCount?.();
     const real = problems.filter(([kind, text]) => !allow.now[kind]?.test(text)).map(([, text]) => text);
     expect(real, 'nothing broke behind the scenes').toEqual([]);
     expect(refused, 'nothing left this machine').toEqual([]);
@@ -98,6 +108,7 @@ export const test = base.extend({
   /** The camera of the phone or computer. Hold a QR code in front of it: await camera(page, '1000000101'); null takes it away. */
   camera: async ({ context }, use) => {
     await context.addInitScript(() => {
+      delete window.BarcodeDetector; // Chrome's own reader on a Mac cannot read a drawn code; the page's reader can
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 480;
       let picture = null;
@@ -157,21 +168,27 @@ async function signIn(stack, username) {
 }
 
 // Which functions of the panel each test really ran. summary.mjs turns this into the list of untested functions.
-async function saveCoverage(page, stack, info) {
-  const entries = await page.coverage.stopJSCoverage().catch(() => []);
-  const files = {};
-  for (const e of entries) {
-    if (!e.url.startsWith(stack.panel)) continue;
-    const file = new URL(e.url).pathname;
-    files[file] ||= {};
-    for (const f of e.functions) {
-      const id = `${f.functionName}@${f.ranges[0].startOffset}`;
-      files[file][id] = Math.max(files[file][id] || 0, f.ranges[0].count);
+async function countFunctions(page, stack, info) {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Profiler.enable');
+  await browser.send('Profiler.startPreciseCoverage', { callCount: true, detailed: false });
+  const saving = [];
+  const save = async () => {
+    const { result } = await browser.send('Profiler.takePreciseCoverage').catch(() => ({ result: [] }));
+    const files = {};
+    for (const e of result) {
+      if (!e.url.startsWith(stack.panel)) continue;
+      const into = (files[new URL(e.url).pathname] ??= {});
+      for (const f of e.functions) {
+        const id = `${f.functionName}@${f.ranges[0].startOffset}`;
+        into[id] = Math.max(into[id] || 0, f.ranges[0].count);
+      }
     }
-  }
-  if (Object.keys(files).length) {
-    fs.writeFileSync(`${OUT}/coverage/${crypto.randomUUID()}.json`, JSON.stringify({ test: info.file.split('/').pop(), files }));
-  }
+    if (Object.keys(files).length) fs.writeFileSync(`${OUT}/coverage/${crypto.randomUUID()}.json`, JSON.stringify({ test: info.file.split('/').pop(), files }));
+  };
+  // The browser forgets what ran when it leaves a page, so the count is taken while the next page is still on its way (site.mjs waits a moment).
+  page.on('request', (r) => r.isNavigationRequest() && r.frame() === page.mainFrame() && page.url().startsWith(stack.panel) && saving.push(save()));
+  page.saveCount = () => Promise.race([Promise.all([...saving, save()]), new Promise((ok) => setTimeout(ok, 5000))]);
 }
 
 /** Waits until the panel has shown a message box containing this text, and returns it. */

@@ -2,7 +2,10 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { OUT, PANEL } from './backend.mjs';
+import { fileURLToPath } from 'node:url';
+
+const PANEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.resolve(PANEL, 'e2e', process.env.E2E_OUT || '.out');
 
 export default class Summary {
   flaky = [];
@@ -56,6 +59,7 @@ export function coverage() {
 
 if (process.argv[1]?.endsWith('summary.mjs')) {
   const { ran, all, untested } = coverage();
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Tests ran ${ran} of the panel's ${all} named functions.\n\n<details><summary>Not run by any test</summary>\n\n${untested.map((l) => `- ${l}`).join('\n')}\n</details>\n`);
   console.log(untested.filter((l) => l.includes(process.argv[2] || '')).join('\n'));
   console.log(`\n${ran} of ${all} named functions ran`);
 }

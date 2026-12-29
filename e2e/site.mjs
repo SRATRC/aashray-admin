@@ -23,7 +23,9 @@ export function servePanel(port, backendUrl) {
       body = local;
     }
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
-    res.end(body);
+    // A page waits a moment, so the page before it can still say which functions it ran (see countFunctions in test.mjs).
+    if (file.endsWith('.html')) setTimeout(() => res.end(body), 30);
+    else res.end(body);
   });
   return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok(server)));
 }
