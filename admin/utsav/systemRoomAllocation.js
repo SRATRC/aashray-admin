@@ -1829,15 +1829,15 @@ function handleAllocationExcelUpload(event) {
           // Preserve non-RC room labels as-is (e.g. COM Villa, Garhat, Studio, School, TBD)
           let cleanRoom = rawRoom;
           if (rawRoom && !/villa|garhat|studio|school|hall|tbd|no\s*accom/i.test(rawRoom)) {
-            const rcMatch = rawRoom.match(/^(?:room(?:\s*(?:no\.?|#))?[\s_-]*)?(\d+)(?:(_.+)|[\s-]+(down|floor(?:_\d+)?|[a-z]\d?|\d{1,2}))?$/i);
+            const rcMatch = rawRoom.match(/^(?:room(?:\s*(?:no\.?|#))?[\s_-]*)?(\d+)(?:\s*(_.+)|[\s-]*((?:down|floor)(?:[\s_-]*\d+)?|[a-z]\d?|\d{1,2}))?$/i);
             if (rcMatch) {
               const num = parseInt(rcMatch[1], 10);
               const rawRest = (rcMatch[2] || rcMatch[3] || '').trim();
               const rest = rawRest.replace(/^[\s_-]+/, '').replace(/[\s-]+/g, '_');
               if (num >= 1 && num <= 60) {
                 cleanRoom = rest ? `Room ${num}_${rest}` : `Room ${num}`;
-              } else if (num >= 200 && !rawRest) {
-                cleanRoom = `Flat ${num}`;
+              } else if (num >= 200) {
+                cleanRoom = rest ? `Flat ${num}_${rest}` : `Flat ${num}`;
               }
             }
           }
