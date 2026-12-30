@@ -1826,20 +1826,21 @@ function handleAllocationExcelUpload(event) {
         const bookingid = String(row['Booking ID'] || row['bookingid'] || '').trim();
 
         if (cardno || bookingid) {
-          // Normalize room string (<200 Room X, >=200 Flat X)
+          // Preserve non-RC room labels as-is (e.g. COM Villa, Garhat, Studio, School, TBD)
           let cleanRoom = rawRoom;
-          const numMatch = rawRoom.match(/\d+/);
-          if (numMatch) {
-            const num = parseInt(numMatch[0], 10);
-            if (num > 0 && num < 200) {
-              if (rawRoom.includes('_')) {
-                const suffix = rawRoom.substring(rawRoom.indexOf('_'));
-                cleanRoom = `Room ${num}${suffix}`;
-              } else {
-                cleanRoom = `Room ${num}`;
+          if (rawRoom && !/villa|garhat|studio|school|hall|tbd|no\s*accom/i.test(rawRoom)) {
+            const rcMatch = rawRoom.match(/^(?:room(?:\s*no\.?)?\s*)?(\d+)(.*)$/i);
+            if (rcMatch) {
+              const num = parseInt(rcMatch[1], 10);
+              const rest = (rcMatch[2] || '').trim();
+              if (num >= 1 && num <= 60) {
+                cleanRoom = rest ? `Room ${num}${rest.startsWith('_') ? rest : `_${rest}`}` : `Room ${num}`;
+              } else if (num >= 200) {
+                cleanRoom = `Flat ${num}`;
               }
-            } else if (num >= 200) {
-              cleanRoom = `Flat ${num}`;
+            } else if (rawRoom.toLowerCase().startsWith('flat')) {
+              const flatMatch = rawRoom.match(/(\d+)/);
+              if (flatMatch) cleanRoom = `Flat ${parseInt(flatMatch[1], 10)}`;
             }
           }
 
