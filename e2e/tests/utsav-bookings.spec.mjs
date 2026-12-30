@@ -82,6 +82,7 @@ test('the search box still works after choosing a package', async ({ staff }) =>
   await search(page, '');
   await page.locator('#packageFilter').selectOption({ label: 'Last Two Days (1)' });
   await expect(lines(page)).toHaveCount(1);
+  await page.locator('#utsavTable .enhanced-header').first().waitFor(); // each list gets its search a moment after it is drawn; a person is never faster
   await page.locator('#packageFilter').selectOption('all');
   await expect(lines(page)).toHaveCount(2);
   await search(page, 'bhavin');
