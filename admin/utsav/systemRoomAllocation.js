@@ -1826,28 +1826,11 @@ function handleAllocationExcelUpload(event) {
         const bookingid = String(row['Booking ID'] || row['bookingid'] || '').trim();
 
         if (cardno || bookingid) {
-          // Normalize room string (<200 Room X, >=200 Flat X)
-          let cleanRoom = rawRoom;
-          const numMatch = rawRoom.match(/\d+/);
-          if (numMatch) {
-            const num = parseInt(numMatch[0], 10);
-            if (num > 0 && num < 200) {
-              if (rawRoom.includes('_')) {
-                const suffix = rawRoom.substring(rawRoom.indexOf('_'));
-                cleanRoom = `Room ${num}${suffix}`;
-              } else {
-                cleanRoom = `Room ${num}`;
-              }
-            } else if (num >= 200) {
-              cleanRoom = `Flat ${num}`;
-            }
-          }
-
           parsedExcelAllocations.push({
             bookingid: bookingid || null,
             cardno: cardno || null,
             name: name || 'Participant',
-            roomno: cleanRoom
+            roomno: rawRoom
           });
         }
       });
