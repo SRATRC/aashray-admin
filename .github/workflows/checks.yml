@@ -5,8 +5,6 @@ name: Checks
 on:
   pull_request:
     branches: [dev, main]
-  push: # temporary, to prove it runs
-    branches: [ci/e2e]
   # Once a week on the real date, to find what only breaks on some days. Every other run is on one made-up day.
   schedule:
     - cron: '0 2 * * 1'
