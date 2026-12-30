@@ -1826,27 +1826,11 @@ function handleAllocationExcelUpload(event) {
         const bookingid = String(row['Booking ID'] || row['bookingid'] || '').trim();
 
         if (cardno || bookingid) {
-          // Preserve non-RC room labels as-is (e.g. COM Villa, Garhat, Studio, School, TBD)
-          let cleanRoom = rawRoom;
-          if (rawRoom && !/villa|garhat|studio|school|hall|tbd|no\s*accom/i.test(rawRoom)) {
-            const rcMatch = rawRoom.replace(/^flat(?:\s*(?:no\.?|#))?[\s_-]*(?=[2-9]\d{2})/i, '').match(/^(?:room(?:\s*(?:no\.?|#))?[\s_-]*)?(\d+)(?:\s*(_.+)|[\s-]*((?:down|floor)(?:[\s_-]*\d+)?|[a-z]\d?|\d{1,2}))?$/i);
-            if (rcMatch) {
-              const num = parseInt(rcMatch[1], 10);
-              const rawRest = (rcMatch[2] || rcMatch[3] || '').trim();
-              const rest = rawRest.replace(/^[\s_-]+/, '').replace(/[\s-]+/g, '_').replace(/^(?:[a-z]\d?|floor(?:_?\d+)?)$/i, (s) => s.toUpperCase());
-              if (num >= 1 && num <= 60) {
-                cleanRoom = rest ? `Room ${num}_${rest}` : `Room ${num}`;
-              } else if (num >= 200) {
-                cleanRoom = rest ? `Flat ${num}_${rest}` : `Flat ${num}`;
-              }
-            }
-          }
-
           parsedExcelAllocations.push({
             bookingid: bookingid || null,
             cardno: cardno || null,
             name: name || 'Participant',
-            roomno: cleanRoom
+            roomno: rawRoom
           });
         }
       });
